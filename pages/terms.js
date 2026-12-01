@@ -15,7 +15,7 @@ export default function TermsPage() {
         <p>
           These terms apply to digitbox.dev. By using DigitBox you agree to
           them and to the <Link href="/privacy" className="text-link">Privacy Policy</Link>.
-          They were last updated on October 20, 2026.
+          They were last updated on December 1, 2026.
         </p>
 
         <h2>Videos from YouTube</h2>
@@ -36,6 +36,39 @@ export default function TermsPage() {
           other creators, who keep the credit and rights to their work. Game
           saves, likes, and history are kept in your own browser, so clearing
           it removes them.
+        </p>
+
+        <h2 id="minecraft">Minecraft builds</h2>
+        <p>
+          The Minecraft page is an unofficial launcher for community-made
+          Eaglercraft builds. DigitBox is not affiliated with, endorsed by, or
+          an official service of Mojang or Microsoft, and Minecraft is their
+          trademark. Builds are made by other developers, who keep the credit
+          and rights to their work. DigitBox can&apos;t promise any build will
+          work on every device or keep your worlds, so back up anything you
+          care about.
+        </p>
+
+        <h2 id="community-builds">Submitting a community build</h2>
+        <p>When you submit a build from the Minecraft page, you confirm that:</p>
+        <ul>
+          <li>you made the build, or you have permission to share it, and sharing it doesn&apos;t break anyone else&apos;s license or rights;</li>
+          <li>it is a working game build hosted in a public GitHub repository;</li>
+          <li>it contains no malware, cryptocurrency miners, phishing, account or token stealers, hidden tracking, or code that attacks players or DigitBox;</li>
+          <li>its name, description and content are suitable for a general audience and don&apos;t harass, impersonate or target anyone.</li>
+        </ul>
+        <p>
+          You keep ownership of your build. By submitting it you let DigitBox
+          list it, link to its source, and stream the version you submitted to
+          players through the site. Every submission is reviewed before it
+          appears, and DigitBox may decline, edit the listing details of, or
+          remove any build at any time and for any reason, including after a
+          copyright or safety complaint. Rights holders can ask for a build to
+          be taken down by opening an issue on the{" "}
+          <a className="text-link" href="https://github.com/MilkdromedaStudios/DigitBox/issues" target="_blank" rel="noreferrer">
+            DigitBox GitHub repository
+          </a>
+          .
         </p>
 
         <h2>Accounts and DigitBox Pro</h2>

@@ -1,16 +1,31 @@
-// Public Eaglercraft repository. Index only, no game bytes loaded into memory.
+import { MINECRAFT_REPO, loadCatalog } from "../../../lib/minecraftBuilds";
+
+// GET /api/minecraft/catalog: every build in the public Eaglercraft repository,
+// as { files: [{ name, size }], count, backend, truncated }. Index only: no
+// game bytes are loaded. `backend` says which source answered ("github-api",
+// or "snapshot" when GitHub couldn't be reached; see lib/minecraftBuilds.js),
+// so the list still shows when GitHub is rate limited or blocked.
 export const config = { runtime: "edge" };
-const URL = "https://api.github.com/repos/MilkdromedaStudios/all-of-eaglercraft/git/trees/main?recursive=1";
+
 export default async function handler(request) {
   if (request.method !== "GET") return new Response("Method not allowed", { status: 405, headers: { Allow: "GET" } });
-  try {
-    const upstream = await fetch(URL, { headers: { Accept: "application/vnd.github+json" }, cf: { cacheTtl: 600, cacheEverything: true } });
-    if (!upstream.ok) throw new Error("GitHub catalog unavailable (HTTP " + upstream.status + "). Try again shortly.");
-    const result = await upstream.json();
-    if (!Array.isArray(result.tree)) throw new Error("GitHub returned an invalid file list.");
-    const files = result.tree.filter((entry) => entry.type === "blob" && /^[^/\\]+\.html$/i.test(entry.path)).map((entry) => ({ name: entry.path, size: entry.size || 0 }));
-    return new Response(JSON.stringify({ files, count: files.length, truncated: Boolean(result.truncated), source: "MilkdromedaStudios/all-of-eaglercraft" }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60, s-maxage=600", "X-Content-Type-Options": "nosniff" } });
-  } catch (error) {
-    return new Response(JSON.stringify({ error: error.message || "Cannot load repository" }), { status: 502, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-  }
+  const catalog = await loadCatalog();
+  const live = catalog.backend !== "snapshot";
+  const body = {
+    files: catalog.files,
+    count: catalog.files.length,
+    truncated: catalog.truncated,
+    backend: catalog.backend,
+    capturedAt: catalog.capturedAt || undefined,
+    source: MINECRAFT_REPO,
+  };
+  return new Response(JSON.stringify(body), {
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      // A snapshot answer is cached briefly, so the live list comes back soon.
+      "Cache-Control": live ? "public, max-age=60, s-maxage=600" : "public, max-age=30, s-maxage=60",
+      "X-Content-Type-Options": "nosniff",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
 }

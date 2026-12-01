@@ -3,6 +3,22 @@
 All notable changes to **digitbox.dev**. This list is grouped by feature; the
 most recent work is at the top.
 
+## Minecraft: community builds, Aerospace Client and backup sources
+
+- **Aerospace Client 26.3 is featured** on the Minecraft page: the front card
+  in the hero, its own spotlight section, and first in the library.
+- **Submit your own build.** A new Submit section takes a GitHub link to a
+  standalone Eaglercraft `.html` build. Builds are pinned to the submitted
+  commit and appear under **Community** once an admin approves them at
+  `/admin/minecraft`. Community builds run isolated from DigitBox accounts.
+- **Backup sources.** If GitHub's API is rate limited or blocked, the library
+  falls back to a bundled list; games try an optional mirror
+  (`MINECRAFT_MIRROR_URL`), then two GitHub addresses.
+- **Share links** open a build directly (`?play=` / `?build=`), and the page
+  has clearer focus outlines and labelled form errors.
+- **Privacy and Terms** now cover Minecraft builds and community submissions.
+- Setup: [docs/MINECRAFT_PROJECTS.md](docs/MINECRAFT_PROJECTS.md).
+
 ## DigitBox AI is back
 
 - **An AI tab** (`/ai`, in the sidebar and the phone tab bar): DigitBox AI,

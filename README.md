@@ -72,6 +72,16 @@ The version/client set was sourced from [RedFlamz/Eaglercraft-Launcher](https://
 
 Credit for Eaglercraft builds, community clients, mods, and Minecraft-related assets belongs to their respective developers and rights holders. DigitBox is not presented as an official Minecraft or Eaglercraft distribution.
 
+## Minecraft page
+
+`/projects/minecraft` lists every build in the public
+`all-of-eaglercraft` repository, features **Aerospace Client 26.3**, and
+accepts community builds that visitors submit and admins approve at
+`/admin/minecraft`. The build list and game files have fallback sources
+(a bundled list, an optional mirror via `MINECRAFT_MIRROR_URL`, and GitHub's
+second file address), so the page keeps working when GitHub is rate limited or
+blocked. See **[docs/MINECRAFT_PROJECTS.md](docs/MINECRAFT_PROJECTS.md)**.
+
 ## Game files (fetched from GitHub at runtime)
 
 Large game HTML files in `public/projects/` may be tracked with **Git LFS**. A GitHub Action mirrors LFS-backed game files onto the `game-assets` GitHub Release, and DigitBox's content endpoint can retrieve those files at runtime. Eaglercraft's multi-file browser builds additionally keep their JS/EPK/WASM/resources directly in `public/projects/Eaglercraft-Launcher-main/` and are started by `public/projects/eaglercraft-runtime/play.html`.

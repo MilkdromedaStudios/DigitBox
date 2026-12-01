@@ -371,6 +371,8 @@ body[data-theme="light"].digitbox-liquid-active {
 :where(.hub-main > .content, .hub-main > .content-page) h1 { margin: .2rem 0 .6rem; font-size: clamp(1.5rem, 2.6vw, 2rem); font-weight: 800; line-height: 1.15; letter-spacing: -.03em; }
 :where(.hub-main > .content, .hub-main > .content-page) h2 { margin: .4rem 0 .5rem; font-size: 1.3rem; font-weight: 750; letter-spacing: -.02em; }
 :where(.hub-main > .content, .hub-main > .content-page) h3 { margin: .2rem 0 .4rem; font-size: 1.05rem; font-weight: 700; }
+:where(.hub-main > .content-page) ul { list-style: disc; padding-left: 1.4rem; margin: .4rem 0 1rem; }
+:where(.hub-main > .content-page) li { margin: .3rem 0; line-height: 1.6; }
 
 .hub-chips {
   position: sticky;

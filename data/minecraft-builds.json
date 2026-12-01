@@ -1,0 +1,578 @@
+{
+ "source": "MilkdromedaStudios/all-of-eaglercraft",
+ "captured_at": "2026-12-01",
+ "files": [
+  {
+   "name": "1.21.11 17 WASM.html",
+   "size": 52189556
+  },
+  {
+   "name": "3TERN4L Client V2.1.html",
+   "size": 25894649
+  },
+  {
+   "name": "ActX WASM v1.8.0.html",
+   "size": 13739423
+  },
+  {
+   "name": "Aerospace Client 26.3.html",
+   "size": 80858628
+  },
+  {
+   "name": "Alpha 1.0.1 01 JS.html",
+   "size": 2075421
+  },
+  {
+   "name": "Archimedes Client.html",
+   "size": 51441126
+  },
+  {
+   "name": "ArchMC Eaglercraft 26.2.html",
+   "size": 76305394
+  },
+  {
+   "name": "ArchMC Eaglercraft 26.3.html",
+   "size": 78072228
+  },
+  {
+   "name": "Astra 1.12.html",
+   "size": 23451640
+  },
+  {
+   "name": "Astra 1.8 New.html",
+   "size": 39213356
+  },
+  {
+   "name": "Astra 1.8.html",
+   "size": 34483166
+  },
+  {
+   "name": "Astra JS.html",
+   "size": 70457141
+  },
+  {
+   "name": "Astra WASM.html",
+   "size": 59215090
+  },
+  {
+   "name": "AuraClientBeta.html",
+   "size": 34673102
+  },
+  {
+   "name": "AutoClient.html",
+   "size": 22593400
+  },
+  {
+   "name": "Best Hacked Minecraft No AI.html",
+   "size": 64661815
+  },
+  {
+   "name": "Camo Client.html",
+   "size": 24732223
+  },
+  {
+   "name": "clMinceraft I NotMine V6.html",
+   "size": 2866383
+  },
+  {
+   "name": "CoderCraft.html",
+   "size": 19570778
+  },
+  {
+   "name": "Crystal Client 1.12 JS.html",
+   "size": 33722838
+  },
+  {
+   "name": "Crystal Client 1.12 WASM.html",
+   "size": 22370620
+  },
+  {
+   "name": "DeathClient 1.4.1 1.8 Intl.html",
+   "size": 34804630
+  },
+  {
+   "name": "DeathClient 1.4.1 1.8 WASM.html",
+   "size": 22378182
+  },
+  {
+   "name": "demon.html",
+   "size": 22087652
+  },
+  {
+   "name": "DragonX Client.html",
+   "size": 19818631
+  },
+  {
+   "name": "DragonX Intl V6.html",
+   "size": 34741485
+  },
+  {
+   "name": "DragonX Outspect.html",
+   "size": 22084918
+  },
+  {
+   "name": "DragonX V4.html",
+   "size": 22112144
+  },
+  {
+   "name": "Eagler Modpack 1.12.2 New.html",
+   "size": 39648050
+  },
+  {
+   "name": "Eaglercraft 1.11.2.html",
+   "size": 8947423
+  },
+  {
+   "name": "Eaglercraft 1.12 EN.html",
+   "size": 79039089
+  },
+  {
+   "name": "Eaglercraft 1.12 Intl.html",
+   "size": 83353768
+  },
+  {
+   "name": "Eaglercraft 1.12.2 WASM.html",
+   "size": 25066316
+  },
+  {
+   "name": "Eaglercraft 1.13.2 EN.html",
+   "size": 68568173
+  },
+  {
+   "name": "Eaglercraft 1.14 Aether.html",
+   "size": 35321568
+  },
+  {
+   "name": "Eaglercraft 1.14.4 WASM.html",
+   "size": 36009903
+  },
+  {
+   "name": "Eaglercraft 1.15.2 JS EN.html",
+   "size": 67691941
+  },
+  {
+   "name": "Eaglercraft 1.15.2 WASM.html",
+   "size": 47842931
+  },
+  {
+   "name": "Eaglercraft 1.16 u3.html",
+   "size": 46618577
+  },
+  {
+   "name": "Eaglercraft 1.17.html",
+   "size": 50168304
+  },
+  {
+   "name": "Eaglercraft 1.3.2.html",
+   "size": 28948501
+  },
+  {
+   "name": "Eaglercraft 1.4.7.html",
+   "size": 39499282
+  },
+  {
+   "name": "Eaglercraft 1.5.2 Legacy.html",
+   "size": 16523196
+  },
+  {
+   "name": "Eaglercraft 1.5.2 sp2.01.html",
+   "size": 23536015
+  },
+  {
+   "name": "Eaglercraft 26.2 Modded.html",
+   "size": 94088990
+  },
+  {
+   "name": "Eaglercraft 26.2 Official 2026-11.html",
+   "size": 76326864
+  },
+  {
+   "name": "Eaglercraft 26.2 u2.html",
+   "size": 75755026
+  },
+  {
+   "name": "Eaglercraft 26.3.html",
+   "size": 90804846
+  },
+  {
+   "name": "Eaglercraft Custom 1.12.2 Beta.html",
+   "size": 25353562
+  },
+  {
+   "name": "Eaglercraft Explore.html",
+   "size": 67023135
+  },
+  {
+   "name": "Eaglercraft Indev.html",
+   "size": 1145570
+  },
+  {
+   "name": "Eaglercraft IR 1.12.2 WASM.html",
+   "size": 20103838
+  },
+  {
+   "name": "Eaglercraft IR 1.12.2.html",
+   "size": 31469051
+  },
+  {
+   "name": "Eaglercraft IR 1.2.5.html",
+   "size": 6266800
+  },
+  {
+   "name": "Eaglercraft IR 1.5.2.html",
+   "size": 26378709
+  },
+  {
+   "name": "Eaglercraft IR 1.6.4.html",
+   "size": 30058601
+  },
+  {
+   "name": "Eaglercraft IR 1.8.8 WASM.html",
+   "size": 15133421
+  },
+  {
+   "name": "Eaglercraft IR 1.8.8.html",
+   "size": 18003202
+  },
+  {
+   "name": "Eaglercraft IR a1.2.6.html",
+   "size": 8643625
+  },
+  {
+   "name": "Eaglercraft IR b1.1.html",
+   "size": 24413936
+  },
+  {
+   "name": "Eaglercraft IR b1.3.html",
+   "size": 4528747
+  },
+  {
+   "name": "Eaglercraft IR b1.7.3.html",
+   "size": 16376259
+  },
+  {
+   "name": "Eaglercraft IR c0.30 WASM.html",
+   "size": 3749490
+  },
+  {
+   "name": "Eaglercraft IR PixelClient 1.8.8 WASM.html",
+   "size": 17495009
+  },
+  {
+   "name": "Eaglercraft IR Winston Horror.html",
+   "size": 26975075
+  },
+  {
+   "name": "Eaglercraft Lite.html",
+   "size": 41635779
+  },
+  {
+   "name": "Eaglercraft Magic.html",
+   "size": 48309899
+  },
+  {
+   "name": "Eaglercraft Skyfactory.html",
+   "size": 43105791
+  },
+  {
+   "name": "Eaglercraft Tech.html",
+   "size": 47074919
+  },
+  {
+   "name": "Eaglercraft Ultimate.html",
+   "size": 77292747
+  },
+  {
+   "name": "Eaglercraft Vanilla.html",
+   "size": 14855151
+  },
+  {
+   "name": "Eaglercraft WASM JSPI Explore.html",
+   "size": 54647893
+  },
+  {
+   "name": "Eaglercraft WASM JSPI Lite.html",
+   "size": 33808589
+  },
+  {
+   "name": "Eaglercraft WASM JSPI Magic.html",
+   "size": 39648161
+  },
+  {
+   "name": "Eaglercraft WASM JSPI Skyfactory.html",
+   "size": 34829569
+  },
+  {
+   "name": "Eaglercraft WASM JSPI Tech.html",
+   "size": 37307261
+  },
+  {
+   "name": "Eaglercraft WASM JSPI Ultimate.html",
+   "size": 61173209
+  },
+  {
+   "name": "Eaglercraft WASM JSPI Vanilla.html",
+   "size": 12350493
+  },
+  {
+   "name": "Eaglercraft Weird Chest Thing.html",
+   "size": 12347218
+  },
+  {
+   "name": "EaglercraftX 1.10.2.html",
+   "size": 23057849
+  },
+  {
+   "name": "EaglercraftX 1.12 WASM Official 2026-11.html",
+   "size": 23124622
+  },
+  {
+   "name": "EaglercraftX 1.13 WASM.html",
+   "size": 54245148
+  },
+  {
+   "name": "EaglercraftX 1.20.6 WASM.html",
+   "size": 55598521
+  },
+  {
+   "name": "EaglercraftX 1.7.10 EN.html",
+   "size": 18463361
+  },
+  {
+   "name": "EaglercraftX 1.7.10 WASM.html",
+   "size": 12158342
+  },
+  {
+   "name": "EaglercraftX 1.8 EN (2).html",
+   "size": 19768523
+  },
+  {
+   "name": "EaglercraftX 1.8 EN copy.html",
+   "size": 26472311
+  },
+  {
+   "name": "EaglercraftX 1.8 EN.html",
+   "size": 19536013
+  },
+  {
+   "name": "EaglercraftX 1.8 Intl (2).html",
+   "size": 22343738
+  },
+  {
+   "name": "EaglercraftX 1.8 Intl.html",
+   "size": 22112144
+  },
+  {
+   "name": "EaglercraftX 1.8 Official 2026-11.html",
+   "size": 35028850
+  },
+  {
+   "name": "EaglercraftX 1.8 WASM.html",
+   "size": 16635571
+  },
+  {
+   "name": "EaglercraftX 194.html",
+   "size": 17838920
+  },
+  {
+   "name": "EaglercraftZ 1.20 u4 Beta Intl.html",
+   "size": 51991523
+  },
+  {
+   "name": "EaglercraftZ 1.20u3 Intl.html",
+   "size": 51974891
+  },
+  {
+   "name": "EaglercraftZ 1.20u3 WASM.html",
+   "size": 35990619
+  },
+  {
+   "name": "EaglerCreate fast WASM.html",
+   "size": 25760684
+  },
+  {
+   "name": "EaglerForge v1 1.8 EN.html",
+   "size": 73641830
+  },
+  {
+   "name": "EaglerForge v1 1.8 Intl.html",
+   "size": 76212873
+  },
+  {
+   "name": "EaglerLite v1.7.2.html",
+   "size": 50535
+  },
+  {
+   "name": "EaglyMC u6 JS.html",
+   "size": 35228140
+  },
+  {
+   "name": "EaglyMC u6 WASM.html",
+   "size": 25128483
+  },
+  {
+   "name": "EB Client Nextgen CU7.html",
+   "size": 22158911
+  },
+  {
+   "name": "eClient 1 5 2.html",
+   "size": 16520972
+  },
+  {
+   "name": "Eclipse WASM.html",
+   "size": 33360725
+  },
+  {
+   "name": "EclipseClient 1.19 JS.html",
+   "size": 90063739
+  },
+  {
+   "name": "EntropyX 1.8 WASM.html",
+   "size": 20322509
+  },
+  {
+   "name": "EntropyX 1.8.html",
+   "size": 20322509
+  },
+  {
+   "name": "EVILcraft 1.21.11.html",
+   "size": 48766119
+  },
+  {
+   "name": "ForestX Client.html",
+   "size": 90588663
+  },
+  {
+   "name": "GX Client.html",
+   "size": 26496616
+  },
+  {
+   "name": "Immersive Engineering 1.12 New.html",
+   "size": 41493321
+  },
+  {
+   "name": "JEI Biomes O Plenty 1.8.8.html",
+   "size": 21702015
+  },
+  {
+   "name": "Justin Client.html",
+   "size": 21522124
+  },
+  {
+   "name": "Kerosene Client.html",
+   "size": 20895102
+  },
+  {
+   "name": "Lambda Client.html",
+   "size": 26056575
+  },
+  {
+   "name": "LiquidBounce.html",
+   "size": 19495644
+  },
+  {
+   "name": "Mega Client.html",
+   "size": 16339833
+  },
+  {
+   "name": "Nit Client.html",
+   "size": 19991186
+  },
+  {
+   "name": "Nova Client.html",
+   "size": 16879763
+  },
+  {
+   "name": "NX Eaglercraft Mobile 1.21.11 WASM.html",
+   "size": 48902432
+  },
+  {
+   "name": "Pi Client.html",
+   "size": 20270280
+  },
+  {
+   "name": "Pixel Client 1.12.2 WASM.html",
+   "size": 22578981
+  },
+  {
+   "name": "Pixel Client 1.8.html",
+   "size": 15808375
+  },
+  {
+   "name": "Precision Client 1.5.2.html",
+   "size": 76953779
+  },
+  {
+   "name": "Prism Client.html",
+   "size": 40225633
+  },
+  {
+   "name": "RavenA NotAnOrange.html",
+   "size": 26078517
+  },
+  {
+   "name": "RavenBS.html",
+   "size": 15251459
+  },
+  {
+   "name": "Reborn Client.html",
+   "size": 22590980
+  },
+  {
+   "name": "Resent Client 1.8 JS.html",
+   "size": 43594491
+  },
+  {
+   "name": "Resent Client 1.8 WASM.html",
+   "size": 28569760
+  },
+  {
+   "name": "Resent Client v5 WASM.html",
+   "size": 18836996
+  },
+  {
+   "name": "Shadow Client 4.0.html",
+   "size": 71675228
+  },
+  {
+   "name": "Solar Client.html",
+   "size": 21053263
+  },
+  {
+   "name": "Starlike Client.html",
+   "size": 32662495
+  },
+  {
+   "name": "Tuff Client 1.12 WASM.html",
+   "size": 33997648
+  },
+  {
+   "name": "TungSahur1.21.11.html",
+   "size": 47768165
+  },
+  {
+   "name": "UwU Client.html",
+   "size": 38856478
+  },
+  {
+   "name": "v1.0.7 JS 1.html",
+   "size": 41608177
+  },
+  {
+   "name": "v1.0.7 WASM 1.html",
+   "size": 41548030
+  },
+  {
+   "name": "WispCraft Eaglercraft 26.2 u2.html",
+   "size": 77569679
+  },
+  {
+   "name": "Wurst Client.html",
+   "size": 27846828
+  },
+  {
+   "name": "Zeta Client.html",
+   "size": 26046899
+  }
+ ]
+}

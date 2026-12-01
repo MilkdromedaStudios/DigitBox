@@ -98,6 +98,56 @@
 .mc-footer-brand span{color:#9fef66}
 .mc-footer p{font-size:12px;color:#9cae9e;margin:15px 0 0}
 .mc-footer>a{color:#a4df76;font:10px monospace;align-self:center}
+/* Aerospace Client: featured hero card, spotlight and library card */
+.mc-feature-aerospace{background:radial-gradient(circle at 70% 28%,#fff6 0 3%,#0000 4%),radial-gradient(circle at 22% 65%,#ffffff40 0 1.5%,#0000 2.5%),linear-gradient(#0000 45%,#000a),linear-gradient(160deg,#5fb7ff 0%,#2c5fd0 45%,#1a1f5c 100%)}
+.mc-feature-aerospace:after{content:"✈";position:absolute;right:16%;top:30%;font:72px monospace;color:#ffffffe6;transform:rotate(-18deg);text-shadow:6px 8px #0006}
+.mc-spotlight{position:relative;display:grid;grid-template-columns:minmax(220px,.8fr) 1.2fr;gap:clamp(22px,4vw,60px);align-items:center;max-width:1740px;margin:0 auto;padding:70px clamp(22px,5vw,95px) 10px}
+.mc-spotlight-art{position:relative;aspect-ratio:4/3;border-radius:22px;overflow:hidden;border:3px solid #8cc3ff;background:linear-gradient(160deg,#5fb7ff 0%,#2c5fd0 50%,#151a4d 100%);box-shadow:0 24px 60px #000a,inset 0 -60px 80px #0006;display:grid;place-items:center}
+.mc-spotlight-art i{position:absolute;height:6px;border-radius:6px;background:#ffffff70;width:30%;left:-30%;animation:mc-streak 2.6s linear infinite}
+.mc-spotlight-art i:nth-child(2){top:30%}.mc-spotlight-art i:nth-child(3){top:58%;animation-delay:.9s;width:22%}.mc-spotlight-art i:nth-child(4){top:76%;animation-delay:1.7s}
+.mc-spotlight-plane{font:clamp(80px,11vw,150px) monospace;color:#fff;transform:rotate(-18deg);text-shadow:10px 14px #0006;animation:mc-bob 3.5s ease-in-out infinite}
+.mc-spotlight h2{font:clamp(20px,3vw,38px) "Press Start 2P",monospace;line-height:1.5;margin:16px 0}
+.mc-spotlight h2 span{color:#8cc3ff}
+.mc-spotlight-copy>p{color:#c9d6cb;line-height:1.8;font-size:16px;max-width:620px;margin:0}
+.mc-spotlight-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.mc-spotlight-meta span{font:9px "Press Start 2P",monospace;color:#d8e8ff;background:#1b2a4a;border:1px solid #3d5a92;border-radius:6px;padding:9px 10px}
+.mc-root .mc-block-button:disabled{opacity:.6;cursor:wait;transform:none}
+.mc-card-art[data-kind="Aerospace"]{background:linear-gradient(150deg,#5fb7ff,#2c5fd0 55%,#151a4d)}
+.mc-version-spotlight{border-color:#8cc3ff}
+.mc-version-desc{color:#b4c6b5;font-size:13px;line-height:1.5;margin:-8px 0 16px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mc-inline-link{color:#a8ee75!important;text-decoration:underline!important}
+/* Submit a project */
+.mc-submit{display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(24px,4vw,70px);max-width:1740px;margin:0 auto;padding:30px clamp(22px,5vw,95px) 100px}
+.mc-submit h2{font:clamp(21px,3.2vw,40px) "Press Start 2P",monospace;line-height:1.5;margin:15px 0}
+.mc-submit h2 span{color:#9fe45e}
+.mc-submit-intro p,.mc-submit-intro li{color:#b9cbbb;line-height:1.75;font-size:15px}
+.mc-submit-intro ul{padding-left:20px;margin:18px 0 0;list-style:square}
+.mc-submit-intro li::marker{color:#9fe45e}
+.mc-submit-intro code{color:#c6f9ad}
+.mc-submit-form,.mc-submit-done{display:flex;flex-direction:column;gap:16px;background:linear-gradient(180deg,#1d2a21,#131c16);border:1px solid #445547;border-radius:16px;padding:clamp(18px,3vw,30px);box-shadow:0 18px 40px #0006}
+.mc-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.mc-field>span{font-size:13px;font-weight:800;color:#dbe9d6}
+.mc-field input,.mc-field select,.mc-field textarea{width:100%;color:#fff;background:#0f1711;border:1px solid #4a604c;border-radius:9px;padding:12px;font-size:15px;font-family:inherit}
+.mc-field textarea{resize:vertical;min-height:80px}
+.mc-field input:focus-visible,.mc-field select:focus-visible,.mc-field textarea:focus-visible,.mc-check input:focus-visible{outline:3px solid #a8ee75;outline-offset:2px}
+.mc-field [aria-invalid="true"]{border-color:#ff9f7a}
+.mc-field-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mc-field-hint{color:#93a995;font-size:12px}
+.mc-field-error{color:#ffb38f;font-size:13px;margin:0}
+.mc-check{display:flex;gap:11px;align-items:flex-start;color:#c3d4c3;font-size:14px;line-height:1.5}
+.mc-check input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:#8bd650}
+.mc-check a{color:#b7f48c;text-decoration:underline}
+.mc-submit-form .mc-block-button{align-self:flex-start}
+.mc-submit-done strong{font:14px "Press Start 2P",monospace;color:#a8ee75}
+.mc-submit-done p{color:#c9d6cb;line-height:1.7;margin:0}
+.mc-submit-done .mc-outline-button{align-self:flex-start;font-size:9px!important;padding:14px}
+.mc-footer-links{display:flex;flex-wrap:wrap;gap:18px;align-self:center}
+.mc-footer-links a{color:#a4df76!important;font:10px monospace}
+.mc-footer-links a:hover{color:#fff!important}
+.mc-root a:focus-visible,.mc-root button:focus-visible{outline:3px solid #a8ee75;outline-offset:3px}
+@keyframes mc-streak{to{left:110%}}
+@media(max-width:980px){.mc-spotlight,.mc-submit{grid-template-columns:1fr}.mc-spotlight-art{max-width:520px;width:100%}}
+@media(max-width:650px){.mc-spotlight{padding:50px 16px 0}.mc-submit{padding:20px 16px 70px}.mc-field-row{grid-template-columns:1fr}.mc-feature-aerospace:after{font-size:40px}.mc-spotlight-meta span{font-size:7px}}
 body.mc-modal-open{overflow:hidden}
 .mc-player-backdrop{position:fixed;inset:0;z-index:1000;background:#030806ef;backdrop-filter:blur(15px);padding:12px;display:flex;align-items:center;justify-content:center}
 .mc-player{display:flex;flex-direction:column;width:min(1450px,100%);height:min(940px,100%);background:#0c160e;border:2px solid #76a54e;border-radius:12px;overflow:hidden;box-shadow:0 30px 100px #000}
