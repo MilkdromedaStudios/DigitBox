@@ -3,12 +3,17 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const SOURCE = "https://github.com/MilkdromedaStudios/all-of-eaglercraft";
-const CATEGORIES = ["All", "Vanilla", "WASM", "Clients", "Modpacks", "Classic"];
+const CATEGORIES = ["All", "Vanilla", "WASM", "Clients", "Modpacks", "Classic", "Community"];
+const SUBMIT_CATEGORIES = ["Vanilla", "WASM", "Clients", "Modpacks", "Classic"];
+// The middle card (index 2) sits in front of the others.
 const FEATURED = [
   { needle: "EaglercraftX 1.8 EN", title: "EAGLERCRAFT 1.8", sub: "THE CLASSIC", art: "classic" },
   { needle: "Eaglercraft 1.12.2 WASM", title: "EAGLERCRAFT 1.12", sub: "THE ADVENTURE", art: "adventure" },
-  { needle: "Eaglercraft 26.2 Modded", title: "EAGLERCRAFT 26.2", sub: "THE NEW ERA", art: "future" }
+  { needle: "Aerospace Client", title: "AEROSPACE CLIENT", sub: "FEATURED CLIENT", art: "aerospace" }
 ];
+// The build in the spotlight below the hero (see lib/minecraftBuilds.js).
+const SPOTLIGHT = { needle: "Aerospace Client", title: "AEROSPACE CLIENT", edition: "26.3" };
+const EMPTY_SUBMISSION = { name: "", url: "", category: "Clients", author: "", description: "", contact: "", agree: false };
 
 function cleanName(filename) {
   return filename.replace(/__[a-f0-9]{12,}\.html$/i, "").replace(/\.html$/i, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
@@ -22,24 +27,120 @@ function classify(filename) {
   return "Vanilla";
 }
 function prettySize(bytes) {
+  if (!bytes) return "SIZE UNKNOWN";
   return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB";
+}
+function glyphFor(category) {
+  return category === "Clients" ? "⚔" : category === "WASM" ? "✦" : category === "Modpacks" ? "⛏" : category === "Classic" ? "▣" : "◆";
+}
+function sourceLink(game) {
+  return game.community ? game.sourceUrl : SOURCE + "/blob/main/" + encodeURIComponent(game.file);
+}
+function playUrl(game) {
+  return game.community ? "/api/minecraft/play?id=" + encodeURIComponent(game.id) : "/api/minecraft/play?file=" + encodeURIComponent(game.file);
+}
+// A link that opens this build straight away (see the ?play= / ?build= effect).
+function shareUrl(game) {
+  const base = window.location.origin + window.location.pathname;
+  return base + (game.community ? "?build=" + encodeURIComponent(game.id) : "?play=" + encodeURIComponent(game.file));
 }
 function VersionCard({ game, onPlay, number }) {
   return (
-    <article className="mc-version-card" style={{ "--mc-delay": String(Math.min(number, 16) * 38) + "ms" }}>
-      <div className="mc-card-art" data-kind={game.category}>
-        <span className="mc-card-glyph" aria-hidden="true">{game.category === "Clients" ? "⚔" : game.category === "WASM" ? "✦" : game.category === "Modpacks" ? "⛏" : game.category === "Classic" ? "▣" : "◆"}</span>
-        <span className="mc-card-art-tag">{game.category}</span>
+    <article className={"mc-version-card" + (game.spotlight ? " mc-version-spotlight" : "")} style={{ "--mc-delay": String(Math.min(number, 16) * 38) + "ms" }}>
+      <div className="mc-card-art" data-kind={game.spotlight ? "Aerospace" : game.category}>
+        <span className="mc-card-glyph" aria-hidden="true">{game.spotlight ? "✈" : glyphFor(game.category)}</span>
+        <span className="mc-card-art-tag">{game.spotlight ? "Featured" : game.community ? "Community · " + game.category : game.category}</span>
       </div>
       <div className="mc-version-body">
         <h3 title={game.name}>{game.name}</h3>
-        <div className="mc-version-meta"><span>HTML EDITION</span><span>{prettySize(game.size)}</span></div>
+        <div className="mc-version-meta"><span>{game.community ? (game.author ? "BY " + game.author.toUpperCase() : "COMMUNITY BUILD") : "HTML EDITION"}</span><span>{prettySize(game.size)}</span></div>
+        {game.description ? <p className="mc-version-desc">{game.description}</p> : null}
         <div className="mc-version-actions">
-          <button type="button" className="mc-block-button mc-small" onClick={() => onPlay(game)}><span>▶</span> PLAY</button>
-          <a className="mc-text-link" href={SOURCE + "/blob/main/" + encodeURIComponent(game.file)} target="_blank" rel="noreferrer" aria-label={"View " + game.name + " on GitHub"}>SOURCE ↗</a>
+          <button type="button" className="mc-block-button mc-small" onClick={() => onPlay(game)} aria-label={"Play " + game.name}><span aria-hidden="true">▶</span> PLAY</button>
+          <a className="mc-text-link" href={sourceLink(game)} target="_blank" rel="noreferrer" aria-label={"View " + game.name + " source on GitHub"}>SOURCE ↗</a>
         </div>
       </div>
     </article>
+  );
+}
+
+function SubmitForm() {
+  const [form, setForm] = useState(EMPTY_SUBMISSION);
+  const [state, setState] = useState({ busy: false, error: "", fields: {}, done: false });
+  const set = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.type === "checkbox" ? event.target.checked : event.target.value }));
+
+  async function submit(event) {
+    event.preventDefault();
+    setState({ busy: true, error: "", fields: {}, done: false });
+    try {
+      const response = await fetch("/api/minecraft/submissions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw Object.assign(new Error(data.error || "Couldn't send your build. Try again."), { fields: data.fields || {} });
+      setForm(EMPTY_SUBMISSION);
+      setState({ busy: false, error: "", fields: {}, done: true });
+    } catch (error) {
+      setState({ busy: false, error: error.message, fields: error.fields || {}, done: false });
+    }
+  }
+
+  const err = (field) => state.fields[field] ? <small className="mc-field-error" id={"mc-err-" + field} role="alert">{state.fields[field]}</small> : null;
+  const describedBy = (field, hint) => [state.fields[field] ? "mc-err-" + field : "", hint ? "mc-hint-" + field : ""].filter(Boolean).join(" ") || undefined;
+
+  if (state.done) {
+    return (
+      <div className="mc-submit-done" role="status">
+        <strong>BUILD RECEIVED ✓</strong>
+        <p>Thanks! Your build is waiting for review. Once it&apos;s approved it shows up in the library under <b>Community</b>.</p>
+        <button type="button" className="mc-outline-button" onClick={() => setState({ busy: false, error: "", fields: {}, done: false })}>SUBMIT ANOTHER</button>
+      </div>
+    );
+  }
+
+  return (
+    <form className="mc-submit-form" onSubmit={submit} noValidate>
+      <label className="mc-field">
+        <span>Build name *</span>
+        <input value={form.name} onChange={set("name")} maxLength={80} required aria-invalid={Boolean(state.fields.name)} aria-describedby={describedBy("name")} placeholder="My Eaglercraft Client 1.8" />
+        {err("name")}
+      </label>
+      <label className="mc-field">
+        <span>GitHub link to the .html file *</span>
+        <input value={form.url} onChange={set("url")} type="url" inputMode="url" maxLength={400} required aria-invalid={Boolean(state.fields.url)} aria-describedby={describedBy("url", true)} placeholder="https://github.com/you/repo/blob/main/client.html" />
+        <small className="mc-field-hint" id="mc-hint-url">A public GitHub repository. The build must be a single, standalone HTML file.</small>
+        {err("url")}
+      </label>
+      <div className="mc-field-row">
+        <label className="mc-field">
+          <span>Category *</span>
+          <select value={form.category} onChange={set("category")} aria-invalid={Boolean(state.fields.category)} aria-describedby={describedBy("category")}>
+            {SUBMIT_CATEGORIES.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+          {err("category")}
+        </label>
+        <label className="mc-field">
+          <span>Creator name</span>
+          <input value={form.author} onChange={set("author")} maxLength={60} aria-invalid={Boolean(state.fields.author)} aria-describedby={describedBy("author")} placeholder="Shown on the card" />
+          {err("author")}
+        </label>
+      </div>
+      <label className="mc-field">
+        <span>Short description</span>
+        <textarea value={form.description} onChange={set("description")} maxLength={300} rows={3} aria-invalid={Boolean(state.fields.description)} aria-describedby={describedBy("description")} placeholder="What makes this build worth playing?" />
+        {err("description")}
+      </label>
+      <label className="mc-field">
+        <span>Contact (optional, only admins see it)</span>
+        <input value={form.contact} onChange={set("contact")} maxLength={120} aria-invalid={Boolean(state.fields.contact)} aria-describedby={describedBy("contact")} placeholder="Discord or GitHub username" />
+        {err("contact")}
+      </label>
+      <label className="mc-check">
+        <input type="checkbox" checked={form.agree} onChange={set("agree")} aria-invalid={Boolean(state.fields.agree)} aria-describedby={describedBy("agree")} />
+        <span>I made this build or have the right to share it, and I agree to the <Link href="/terms#community-builds">Terms</Link> and <Link href="/privacy#minecraft">Privacy Policy</Link>.</span>
+      </label>
+      {err("agree")}
+      {state.error && !Object.keys(state.fields).length ? <p className="mc-field-error" role="alert">{state.error}</p> : null}
+      <button type="submit" className="mc-block-button" disabled={state.busy}>{state.busy ? "SENDING…" : "▲ SUBMIT BUILD"}</button>
+    </form>
   );
 }
 
@@ -52,6 +153,9 @@ export default function MinecraftPage() {
   const [active, setActive] = useState(null);
   const [frameKey, setFrameKey] = useState(0);
   const [gameLoading, setGameLoading] = useState(false);
+  const [backend, setBackend] = useState("");
+  const [community, setCommunity] = useState([]);
+  const [copied, setCopied] = useState(false);
   const playRef = useRef(null);
   const searchRef = useRef(null);
   const controller = useRef(null);
@@ -66,21 +170,46 @@ export default function MinecraftPage() {
         const response = await fetch("/api/minecraft/catalog", { signal: controller.current.signal });
         const data = await response.json();
         if (!response.ok || !Array.isArray(data.files)) throw new Error(data.error || "Could not read the game repository.");
+        if (live) setBackend(data.backend || "github-api");
         if (live) setGames(data.files.map((f) => ({
           ...f,
           name: cleanName(f.name),
           file: f.name,
-          category: classify(f.name)
-        })).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })));
+          category: classify(f.name),
+          spotlight: f.name.includes(SPOTLIGHT.needle)
+        })).sort((a, b) => (b.spotlight - a.spotlight) || a.name.localeCompare(b.name, undefined, { numeric: true })));
       } catch (err) {
         if (live && err.name !== "AbortError") setError(err.message || "Could not load games.");
       } finally {
         if (live) setLoading(false);
       }
     }
+    async function loadCommunity() {
+      try {
+        const response = await fetch("/api/minecraft/submissions", { signal: controller.current.signal });
+        const data = await response.json();
+        if (live && Array.isArray(data.builds)) setCommunity(data.builds.map((b) => ({ ...b, community: true, file: "community:" + b.id })));
+      } catch {
+        // Community builds are optional; the library works without them.
+      }
+    }
     load();
+    loadCommunity();
     return () => { live = false; controller.current?.abort(); };
   }, []);
+
+  // Open a build straight from a shared link: ?play=<file> or ?build=<id>.
+  const [deepLinked, setDeepLinked] = useState(false);
+  useEffect(() => {
+    if (deepLinked || loading) return;
+    const params = new URLSearchParams(window.location.search);
+    const file = params.get("play");
+    const id = params.get("build");
+    if (!file && !id) return setDeepLinked(true);
+    const game = file ? games.find((g) => g.file === file) : community.find((g) => g.id === id);
+    if (game) { setDeepLinked(true); play(game); }
+    else if (!id || community.length) setDeepLinked(true);
+  }, [loading, games, community, deepLinked]);
 
   useEffect(() => {
     if (!active) return;
@@ -94,14 +223,17 @@ export default function MinecraftPage() {
     return () => document.body.classList.remove("mc-modal-open");
   }, [active]);
 
-  const filtered = useMemo(() => games.filter((game) => (category === "All" || game.category === category) && (!query.trim() || game.name.toLowerCase().includes(query.trim().toLowerCase()))), [games, category, query]);
+  const all = useMemo(() => games.concat(community), [games, community]);
+  const filtered = useMemo(() => all.filter((game) => (category === "All" || (category === "Community" ? game.community : !game.community && game.category === category)) && (!query.trim() || game.name.toLowerCase().includes(query.trim().toLowerCase()) || (game.author || "").toLowerCase().includes(query.trim().toLowerCase()))), [all, category, query]);
   const featured = useMemo(() => FEATURED.map((card) => ({ ...card, game: games.find((g) => g.file.includes(card.needle)) || games.find((g) => g.file.toLowerCase().includes(card.needle.toLowerCase())) })).filter((card) => card.game), [games]);
+  const spotlight = useMemo(() => games.find((g) => g.spotlight), [games]);
 
   function play(game) {
     if (!game) {
       document.getElementById("mc-library")?.scrollIntoView({ behavior: "smooth" });
       return;
     }
+    setCopied(false);
     setActive(game);
     setFrameKey((n) => n + 1);
     setGameLoading(true);
@@ -114,7 +246,18 @@ export default function MinecraftPage() {
     if (document.fullscreenElement) document.exitFullscreen?.();
     else playRef.current?.requestFullscreen?.().catch(() => {});
   }
-  const gameUrl = active ? "/api/minecraft/play?file=" + encodeURIComponent(active.file) : "";
+  async function copyLink() {
+    const link = shareUrl(active);
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      window.prompt("Copy this link to the build:", link);
+    }
+  }
+  const gameUrl = active ? playUrl(active) : "";
+  const backendLabel = error ? "OFFLINE" : backend === "snapshot" ? "BACKUP LIST" : "GITHUB SOURCE";
 
   return (
     <>
@@ -133,6 +276,7 @@ export default function MinecraftPage() {
               <a className="mc-link" href="#mc-library">Play</a>
               <button className="mc-link" type="button" onClick={() => filterTo("Clients")}>Clients</button>
               <button className="mc-link" type="button" onClick={() => filterTo("Modpacks")}>Modpacks</button>
+              <a className="mc-link" href="#mc-submit">Submit</a>
             </nav>
           </div>
           <div className="mc-nav-right"><span className="mc-nav-edition">JAVA · BROWSER EDITION</span><Link href="/games" className="mc-nav-back">← DIGITBOX</Link><a href="#mc-library" className="mc-block-button mc-top-play">▶ PLAY NOW</a></div>
@@ -146,7 +290,7 @@ export default function MinecraftPage() {
               <h1 id="mc-hero-title">PLAY<br /><span>MINECRAFT</span><br />ANYWHERE.</h1>
               <p className="mc-hero-copy">Explore blocky worlds, survive adventures, and try community-made clients. No installation. Just pick a build and play.</p>
               <div className="mc-hero-actions"><a href="#mc-library" className="mc-block-button mc-hero-play">▶ PLAY NOW <span>↗</span></a><button type="button" onClick={() => filterTo("All")} className="mc-outline-button">▦ BROWSE EDITIONS</button></div>
-              <div className="mc-hero-stats"><span>◈ <strong>{loading ? "..." : games.length}</strong> builds available</span><span>✦ Instant browser play</span><span>⌘ Powered by GitHub</span></div>
+              <div className="mc-hero-stats"><span>◈ <strong>{loading ? "..." : all.length}</strong> builds available</span><span>✦ Instant browser play</span><span>⌘ Powered by GitHub</span></div>
             </div>
             <div className="mc-feature-stack" aria-label="Featured Minecraft versions">
               {(featured.length ? featured : FEATURED).map((card, i) => (
@@ -161,30 +305,59 @@ export default function MinecraftPage() {
             <div className="mc-scroll-cue">SCROLL TO EXPLORE <span>↓</span></div>
           </section>
 
+          <section className="mc-spotlight" aria-labelledby="mc-spotlight-title">
+            <div className="mc-spotlight-art" aria-hidden="true"><span className="mc-spotlight-plane">✈</span><i /><i /><i /></div>
+            <div className="mc-spotlight-copy">
+              <div className="mc-section-overline">★ FEATURED CLIENT</div>
+              <h2 id="mc-spotlight-title">{SPOTLIGHT.title} <span>{SPOTLIGHT.edition}</span></h2>
+              <p>Featured on DigitBox: a community client built on Eaglercraft {SPOTLIGHT.edition}. Launch it straight in your browser, with nothing to install.</p>
+              <div className="mc-spotlight-meta"><span>⚔ CLIENT</span><span>◈ {spotlight ? prettySize(spotlight.size) : "…"}</span><span>✦ BROWSER EDITION</span></div>
+              <div className="mc-hero-actions">
+                <button type="button" className="mc-block-button mc-hero-play" onClick={() => play(spotlight)} disabled={!spotlight && loading}>▶ PLAY AEROSPACE</button>
+                {spotlight ? <a className="mc-outline-button" href={sourceLink(spotlight)} target="_blank" rel="noreferrer">SOURCE ↗</a> : null}
+              </div>
+            </div>
+          </section>
+
           <section id="mc-library" className="mc-library">
             <div className="mc-section-overline">▰ CHOOSE YOUR ADVENTURE</div>
-            <div className="mc-library-heading"><div><h2>GAME <span>LIBRARY</span></h2><p>Every available HTML build from the public <a href={SOURCE} target="_blank" rel="noreferrer">all-of-eaglercraft ↗</a> repository. The catalog refreshes automatically.</p></div><div className="mc-total"><strong>{loading ? "…" : games.length}</strong><span>AVAILABLE BUILDS</span></div></div>
+            <div className="mc-library-heading"><div><h2>GAME <span>LIBRARY</span></h2><p>Every available HTML build from the public <a href={SOURCE} target="_blank" rel="noreferrer">all-of-eaglercraft ↗</a> repository, plus approved community builds. The catalog refreshes automatically.</p></div><div className="mc-total"><strong>{loading ? "…" : all.length}</strong><span>AVAILABLE BUILDS</span></div></div>
             <div className="mc-toolbar">
               <div className="mc-filters" role="group" aria-label="Filter Minecraft games">
                 {CATEGORIES.map((name) => <button key={name} className={"mc-filter" + (category === name ? " mc-filter-on" : "")} type="button" onClick={() => setCategory(name)} aria-pressed={category === name}>{name}</button>)}
               </div>
               <div className="mc-search"><span aria-hidden="true">⌕</span><input ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search builds..." aria-label="Search builds" type="search" />{query && <button type="button" onClick={() => { setQuery(""); searchRef.current?.focus(); }} aria-label="Clear search">×</button>}</div>
             </div>
-            <div className="mc-results-line"><span>{loading ? "CONNECTING TO GAME REPOSITORY..." : error ? "CONNECTION ERROR" : "SHOWING " + filtered.length + " OF " + games.length + " BUILDS"}</span><span className="mc-green">● {error ? "OFFLINE" : "GITHUB SOURCE"}</span></div>
+            <div className="mc-results-line"><span>{loading ? "CONNECTING TO GAME REPOSITORY..." : error ? "CONNECTION ERROR" : "SHOWING " + filtered.length + " OF " + all.length + " BUILDS"}</span><span className="mc-green" title={backend === "snapshot" ? "GitHub couldn't be reached, so a saved copy of the list is shown. Games still load." : undefined}>● {backendLabel}</span></div>
             {loading ? <div className="mc-status"><span className="mc-spinner" /> Fetching Minecraft builds from GitHub...</div> :
              error ? <div className="mc-status mc-error"><span>⚠ {error}</span><button onClick={() => window.location.reload()} className="mc-block-button" type="button">↻ RETRY</button></div> :
              filtered.length ? <div className="mc-version-grid">{filtered.map((game, index) => <VersionCard game={game} onPlay={play} number={index} key={game.file} />)}</div> :
-             <div className="mc-status">No builds match your search. <button type="button" onClick={() => { setQuery(""); setCategory("All"); }}>Show all editions</button></div>}
+             <div className="mc-status">{category === "Community" && !query ? <>No community builds yet. <a href="#mc-submit" className="mc-inline-link">Be the first to submit one</a></> : <>No builds match your search. <button type="button" onClick={() => { setQuery(""); setCategory("All"); }}>Show all editions</button></>}</div>}
+          </section>
+
+          <section id="mc-submit" className="mc-submit" aria-labelledby="mc-submit-title">
+            <div className="mc-submit-intro">
+              <div className="mc-section-overline">▲ SHARE YOUR BUILD</div>
+              <h2 id="mc-submit-title">SUBMIT A <span>PROJECT</span></h2>
+              <p>Made an Eaglercraft client, modpack or version? Send us the GitHub link. Every submission is reviewed before it appears in the library under <b>Community</b>.</p>
+              <ul>
+                <li>Single, standalone <code>.html</code> builds in a public GitHub repository.</li>
+                <li>We save the exact version you submit, so updates need a new submission.</li>
+                <li>Community builds run isolated from your DigitBox account. Some may not keep saved worlds.</li>
+                <li>No malware, account stealers or content you don&apos;t have the right to share.</li>
+              </ul>
+            </div>
+            <SubmitForm />
           </section>
         </main>
-        <footer className="mc-footer"><div><span className="mc-footer-brand">DIGITBOX<span> × </span>MINECRAFT</span><p>Unofficial browser launcher. Community game builds retain their respective authorship.</p></div><a href={SOURCE} target="_blank" rel="noreferrer">VIEW GAME REPOSITORY ↗</a></footer>
+        <footer className="mc-footer"><div><span className="mc-footer-brand">DIGITBOX<span> × </span>MINECRAFT</span><p>Unofficial browser launcher. Not affiliated with Mojang or Microsoft. Community game builds retain their respective authorship.</p></div><nav className="mc-footer-links" aria-label="Minecraft page links"><Link href="/guides/minecraft-browser-builds">GUIDE</Link><Link href="/privacy#minecraft">PRIVACY</Link><Link href="/terms#community-builds">TERMS</Link><a href={SOURCE} target="_blank" rel="noreferrer">VIEW GAME REPOSITORY ↗</a></nav></footer>
       </div>
 
       {active && <div className="mc-player-backdrop" role="presentation">
         <div className="mc-player" ref={playRef} role="dialog" aria-modal="true" aria-label={"Playing " + active.name}>
-          <div className="mc-player-toolbar"><div className="mc-player-title"><span>▣</span><div><strong>{active.name}</strong><small>PLAYING FROM GITHUB · {prettySize(active.size)}</small></div></div><div className="mc-player-buttons"><button type="button" onClick={() => { setFrameKey((k) => k + 1); setGameLoading(true); }} title="Restart build">↻ <span>RESTART</span></button><button type="button" onClick={fullscreen} title="Fullscreen">⛶ <span>FULLSCREEN</span></button><a href={gameUrl} target="_blank" rel="noopener noreferrer" title="Open game in another tab">↗ <span>NEW TAB</span></a><button type="button" onClick={() => { if (document.fullscreenElement) document.exitFullscreen?.(); setActive(null); }} title="Exit game" className="mc-close">✕ <span>EXIT</span></button></div></div>
+          <div className="mc-player-toolbar"><div className="mc-player-title"><span>▣</span><div><strong>{active.name}</strong><small>{active.community ? "COMMUNITY BUILD · ISOLATED" : "PLAYING FROM GITHUB"} · {prettySize(active.size)}</small></div></div><div className="mc-player-buttons"><button type="button" onClick={() => { setFrameKey((k) => k + 1); setGameLoading(true); }} title="Restart build">↻ <span>RESTART</span></button><button type="button" onClick={fullscreen} title="Fullscreen">⛶ <span>FULLSCREEN</span></button><button type="button" onClick={copyLink} title="Copy a link to this build">{copied ? "✓" : "🔗"} <span>{copied ? "COPIED" : "SHARE"}</span></button><a href={gameUrl} target="_blank" rel="noopener noreferrer" title="Open game in another tab">↗ <span>NEW TAB</span></a><button type="button" onClick={() => { if (document.fullscreenElement) document.exitFullscreen?.(); setActive(null); }} title="Exit game" className="mc-close">✕ <span>EXIT</span></button></div></div>
           <div className="mc-player-stage">{gameLoading && <div className="mc-game-wait"><span className="mc-spinner" /><strong>LOADING WORLD...</strong><small>Larger builds may take a moment to load.</small></div>}
-            <iframe key={frameKey} title={"Minecraft: " + active.name} src={gameUrl} onLoad={() => setGameLoading(false)} allow="autoplay; fullscreen; gamepad" allowFullScreen sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-downloads allow-forms allow-modals" />
+            <iframe key={frameKey} title={"Minecraft: " + active.name} src={gameUrl} onLoad={() => setGameLoading(false)} allow="autoplay; fullscreen; gamepad" allowFullScreen sandbox={active.community ? "allow-scripts allow-pointer-lock allow-downloads allow-forms allow-modals" : "allow-scripts allow-same-origin allow-pointer-lock allow-downloads allow-forms allow-modals"} />
           </div>
         </div>
       </div>}

@@ -18,7 +18,7 @@ export default function PrivacyPage() {
         <p>
           This page explains the main data flows on DigitBox in plain language.
           It applies to digitbox.dev and its site features. It was last
-          reviewed on October 20, 2026.
+          reviewed on December 1, 2026.
         </p>
 
         <h2>Browsing, videos, and cloud games</h2>
@@ -27,6 +27,36 @@ export default function PrivacyPage() {
           creating an account. Game and post files may be read from the
           DigitBox GitHub repository, GitHub release assets, or an optional
           content bucket used by the deployment.
+        </p>
+
+        <h2 id="minecraft">Minecraft builds and community submissions</h2>
+        <p>
+          The Minecraft page lists Eaglercraft builds from a public GitHub
+          repository. When you press play, the DigitBox server fetches that
+          build from GitHub (or, if GitHub can&apos;t be reached, from a backup
+          copy or mirror the site owner runs) and passes it to your browser.
+          GitHub and any mirror see a request from DigitBox&apos;s server, not
+          from you. A build you play can store worlds and settings in your
+          browser; clearing site data removes them.
+        </p>
+        <p>
+          If you submit a build, DigitBox stores what you type in the form: the
+          build&apos;s name, its GitHub link, category, description, the
+          creator name you give, and an optional contact. The name, link,
+          category, description and creator name are shown publicly if the
+          build is approved; the contact is only visible to DigitBox admins and
+          is used only to ask you about your submission. To stop spam, the
+          server also keeps a one-way hash of your IP address, which changes
+          every day and is deleted once the submission is reviewed or after
+          two days, whichever comes first. Your IP address itself is not
+          stored. You don&apos;t need an account to submit.
+        </p>
+        <p>
+          Approved community builds come from their creators&apos; GitHub
+          repositories, not from DigitBox. They run isolated from the rest of
+          DigitBox, so they can&apos;t read your DigitBox login or saved data.
+          To have a submission or your contact details removed, open an issue
+          as described below.
         </p>
 
         <h2>YouTube API Services</h2>
@@ -112,7 +142,8 @@ export default function PrivacyPage() {
 
         <h2>Third-party services</h2>
         <p>
-          DigitBox links to or may use services including GitHub, Cloudflare,
+          DigitBox links to or may use services including GitHub, Cloudflare
+          (including Cloudflare R2 for optional game mirrors),
           Google AdSense, Modrinth, Planet Minecraft, YouTube, Ko-fi, Stripe,
           and Vercel infrastructure. Some legacy publishing or
           analytics features may also use separately configured services.
