@@ -3,6 +3,16 @@
 All notable changes to **digitbox.dev**. This list is grouped by feature; the
 most recent work is at the top.
 
+## Minecraft: a page for every build, floating game controls
+
+- **Every build has its own address**, like `/projects/minecraft/aerospace`
+  (community builds: `/projects/minecraft/community/<id>`). Opening a build
+  changes the address, Back closes it, and Share copies it. Old `?play=` /
+  `?build=` links still work.
+- **The game fills the screen.** The top bar is gone: restart, fullscreen,
+  share, new tab and exit float in the corner, faded until you point at
+  them, and fold away to just the exit button.
+
 ## Minecraft: community builds, Aerospace Client and backup sources
 
 - **Aerospace Client 26.3 is featured** on the Minecraft page: the front card

@@ -62,7 +62,7 @@ function Submission({ item, onChange, onDelete, busy }) {
           <button type="button" className="auth-btn" disabled={busy} onClick={() => onChange(item.id, { status: "rejected" })}>{item.status === "approved" ? "Unpublish" : "Reject"}</button>
         ) : null}
         {item.status === "approved" ? (
-          <a className="auth-btn" href={"/projects/minecraft?build=" + encodeURIComponent(item.id)} target="_blank" rel="noreferrer">Open on site ↗</a>
+          <a className="auth-btn" href={"/projects/minecraft/community/" + encodeURIComponent(item.id)} target="_blank" rel="noreferrer">Open on site ↗</a>
         ) : null}
         <button type="button" className="auth-btn" disabled={busy} onClick={() => onDelete(item)}>Delete</button>
       </div>

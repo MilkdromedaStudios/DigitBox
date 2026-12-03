@@ -17,7 +17,9 @@ function resolve(key, title, videos, lookedUp, games) {
   const [kind, ...rest] = String(key).split(":");
   const id = rest.join(":");
   if (kind === "video") {
-    return videos.find((video) => video.id === id) || lookedUp.get(id) || findLoadedVideo(id) || normalizeVideo({ id, title });
+    const found = videos.find((video) => video.id === id) || lookedUp.get(id) || findLoadedVideo(id) || normalizeVideo({ id, title });
+    // Held back during school hours (lib/kidSafe.js): hidden.
+    return found && !found.blocked ? found : null;
   }
   if (kind === "game") return games.find((game) => game.slug === id) || null;
   return games.find((game) => game.slug === key) || null;

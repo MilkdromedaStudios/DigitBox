@@ -2,42 +2,58 @@ import Head from "next/head";
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../components/Icon";
 import { SkeletonGrid, VideoCard } from "../components/Cards";
-import { CHANNELS, YOUTUBE_CATEGORIES, channelUrl } from "../lib/catalog";
+import { CHANNELS, SCHOOL_CATEGORIES, YOUTUBE_CATEGORIES, channelUrl } from "../lib/catalog";
+import { browserTimeZone } from "../lib/schoolHours";
 import { useVideos } from "../lib/useVideos";
-import { useYouTubeFeed } from "../lib/useYouTube";
+import { schoolHoursNow, useYouTubeFeed } from "../lib/useYouTube";
 import { YouTubeAttribution } from "../components/YouTubeLogo";
 
 const CHANNEL = CHANNELS[0];
 const CHANNEL_CHIP = "channel";
 const POPULAR = { id: "", label: "Popular" };
 
-// Only categories YouTube currently has a chart for (they vary by country).
-let categoryCache = null;
+// The categories the server offers right now: only those YouTube currently
+// has a chart for (they vary by country), or the school-hours shelves.
+const categoryCache = new Map();
 function useCategories() {
-  const [categories, setCategories] = useState(categoryCache || []);
+  const mode = typeof window !== "undefined" && schoolHoursNow() ? "s" : "o";
+  const [categories, setCategories] = useState(categoryCache.get(mode) || []);
   useEffect(() => {
-    if (categoryCache) return undefined;
+    if (categoryCache.has(mode)) {
+      setCategories(categoryCache.get(mode));
+      return undefined;
+    }
     let active = true;
-    fetch("/api/youtube?feed=categories")
+    const search = new URLSearchParams({ feed: "categories", m: mode });
+    const zone = browserTimeZone();
+    if (zone) search.set("tz", zone);
+    fetch("/api/youtube?" + search.toString())
       .then((response) => (response.ok ? response.json() : null))
       .then((body) => {
-        const ids = new Set((body?.categories || []).map((category) => category.id));
-        const found = YOUTUBE_CATEGORIES.filter((category) => ids.has(category.id));
+        const labels = new Map([...YOUTUBE_CATEGORIES, ...SCHOOL_CATEGORIES].map((category) => [category.id, category.label]));
+        const found = (body?.categories || [])
+          .filter((category) => category && labels.has(category.id))
+          .map((category) => ({ id: category.id, label: labels.get(category.id) }));
         // Only a real answer is kept for the session; a failure is retried next visit.
-        if (found.length) categoryCache = found;
+        if (found.length) categoryCache.set(mode, found);
         if (active) setCategories(found);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, []);
+  }, [mode]);
   return categories;
 }
 
 export default function VideosPage() {
   const [chip, setChip] = useState("");
   const categories = useCategories();
+  // A chip from before a school-hours switch falls back to Popular.
+  const chipGone = chip && chip !== CHANNEL_CHIP && categories.length > 0 && !categories.some((item) => item.id === chip);
+  useEffect(() => {
+    if (chipGone) setChip("");
+  }, [chipGone]);
   const chips = [POPULAR, ...categories, ...(CHANNEL ? [{ id: CHANNEL_CHIP, label: CHANNEL.name }] : [])];
   const ownVideos = useVideos();
   const onChannel = chip === CHANNEL_CHIP;
