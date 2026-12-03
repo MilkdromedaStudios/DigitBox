@@ -236,6 +236,7 @@ export default function Layout({ children }) {
 
         <nav className="hub-side-group hub-side-extra" aria-label="More from DigitBox">
           <div className="hub-side-title">Explore</div>
+          <SideLink href="/browser" icon="globe" label="Browser" pathname={pathname} onClick={closeDrawer} />
           <SideLink href="/guides" icon="posts" label="Guides" pathname={pathname} onClick={closeDrawer} />
           <SideLink href="/posts" icon="posts" label="Community" pathname={pathname} onClick={closeDrawer} />
           <SideLink href="/profile#digitbox-pro" icon="pro" label="DigitBox Pro" pathname={pathname} onClick={closeDrawer} />
@@ -280,8 +281,8 @@ export default function Layout({ children }) {
         {children}
         {/* Shown when the sidebar footer is hidden (phones, tablets, collapsed
             sidebar); Shorts is a full-screen feed with its own YouTube links,
-            and DigitBox AI is a full-height chat. */}
-        {pathname !== "/shorts" && !pathname.startsWith("/ai") && (
+            DigitBox AI is a full-height chat and the browser fills the page. */}
+        {pathname !== "/shorts" && pathname !== "/browser" && !pathname.startsWith("/ai") && (
           <footer className="hub-main-foot">
             <Link href="/terms">Terms</Link>
             <Link href="/guides">Guides</Link>

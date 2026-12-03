@@ -36,7 +36,9 @@ const AVAIL = {
   BLOCKED: "blocked", // same site but storage is unreadable/blocked
 };
 
-export default function GameFrame({ src, title, slug, isExternal = false }) {
+// credit: { author, license, source } for open-source games hosted by their
+// authors (data/open-games.json), shown in the panel.
+export default function GameFrame({ src, title, slug, isExternal = false, credit = null }) {
   const iframeRef = useRef(null);
   const fileInputRef = useRef(null);
 
@@ -514,6 +516,15 @@ export default function GameFrame({ src, title, slug, isExternal = false }) {
               </>
             ) : (
               <div className="save-status save-status-muted">{availabilityNote}</div>
+            )}
+
+            {credit && (
+              <p className="save-note game-credit">
+                Made by {credit.author} · {credit.license} license ·{" "}
+                <a href={credit.source} target="_blank" rel="noopener noreferrer">Source code ↗</a>
+                {" · "}
+                <a href={src} target="_blank" rel="noopener noreferrer">Open on its own site ↗</a>
+              </p>
             )}
           </div>
         )}
