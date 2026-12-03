@@ -1,6 +1,14 @@
 import Head from "next/head";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+// /projects/minecraft                  the launcher
+// /projects/minecraft/<build>          a library build, e.g. /aerospace
+// /projects/minecraft/community/<id>   an approved community build
+// Opening and closing a build changes the address without leaving the page
+// (shallow routing), so links to builds can be shared and Back closes them.
+const BASE = "/projects/minecraft";
 
 const SOURCE = "https://github.com/MilkdromedaStudios/all-of-eaglercraft";
 const CATEGORIES = ["All", "Vanilla", "WASM", "Clients", "Modpacks", "Classic", "Community"];
@@ -13,6 +21,13 @@ const FEATURED = [
 ];
 // The build in the spotlight below the hero (see lib/minecraftBuilds.js).
 const SPOTLIGHT = { needle: "Aerospace Client", title: "AEROSPACE CLIENT", edition: "26.3" };
+// Short addresses for the featured builds (matched by part of the file name,
+// like FEATURED). Every other build's address comes from its name.
+const ALIASES = [
+  { slug: "aerospace", needle: "Aerospace Client" },
+  { slug: "eaglercraft-1.8", needle: "EaglercraftX 1.8 EN" },
+  { slug: "eaglercraft-1.12", needle: "Eaglercraft 1.12.2 WASM" },
+];
 const EMPTY_SUBMISSION = { name: "", url: "", category: "Clients", author: "", description: "", contact: "", agree: false };
 
 function cleanName(filename) {
@@ -25,6 +40,33 @@ function classify(filename) {
   if (/client|astra|dragon|wurst|zeta|prism|camo|demon|hacked|gx|solar|reborn|archimedes/.test(s)) return "Clients";
   if (/wasm|jspi/.test(s)) return "WASM";
   return "Vanilla";
+}
+// "Aerospace Client 26.3" → "aerospace-client-26.3"
+function slugify(name) {
+  return name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9.]+/g, "-").replace(/-{2,}/g, "-").replace(/^[-.]+|[-.]+$/g, "") || "build";
+}
+// Gives every library build a unique address (aliases first, then names).
+function withSlugs(builds) {
+  const used = new Set();
+  const take = (slug) => {
+    let unique = slug;
+    for (let n = 2; used.has(unique); n += 1) unique = slug + "-" + n;
+    used.add(unique);
+    return unique;
+  };
+  const slugs = new Map();
+  for (const alias of ALIASES) {
+    const build = builds.find((b) => !slugs.has(b.file) && b.file.includes(alias.needle)) || builds.find((b) => !slugs.has(b.file) && b.file.toLowerCase().includes(alias.needle.toLowerCase()));
+    if (build) slugs.set(build.file, take(alias.slug));
+  }
+  // File order, so an address never depends on how the list is sorted.
+  for (const build of [...builds].sort((a, b) => a.file.localeCompare(b.file))) {
+    if (!slugs.has(build.file)) slugs.set(build.file, take(slugify(build.name)));
+  }
+  return builds.map((build) => ({ ...build, slug: slugs.get(build.file) }));
+}
+function buildPath(game) {
+  return BASE + "/" + (game.community ? "community/" + encodeURIComponent(game.id) : game.slug);
 }
 function prettySize(bytes) {
   if (!bytes) return "SIZE UNKNOWN";
@@ -39,10 +81,9 @@ function sourceLink(game) {
 function playUrl(game) {
   return game.community ? "/api/minecraft/play?id=" + encodeURIComponent(game.id) : "/api/minecraft/play?file=" + encodeURIComponent(game.file);
 }
-// A link that opens this build straight away (see the ?play= / ?build= effect).
+// A link that opens this build straight away.
 function shareUrl(game) {
-  const base = window.location.origin + window.location.pathname;
-  return base + (game.community ? "?build=" + encodeURIComponent(game.id) : "?play=" + encodeURIComponent(game.file));
+  return window.location.origin + buildPath(game);
 }
 function VersionCard({ game, onPlay, number }) {
   return (
@@ -145,20 +186,25 @@ function SubmitForm() {
 }
 
 export default function MinecraftPage() {
+  const router = useRouter();
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(null);
   const [frameKey, setFrameKey] = useState(0);
   const [gameLoading, setGameLoading] = useState(false);
   const [backend, setBackend] = useState("");
   const [community, setCommunity] = useState([]);
+  const [communityLoaded, setCommunityLoaded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [controlsOpen, setControlsOpen] = useState(true);
+  const [notice, setNotice] = useState("");
   const playRef = useRef(null);
   const searchRef = useRef(null);
   const controller = useRef(null);
+  // Whether this page pushed the open build's address, so closing can go Back.
+  const openedHere = useRef(false);
 
   useEffect(() => {
     controller.current = new AbortController();
@@ -171,13 +217,13 @@ export default function MinecraftPage() {
         const data = await response.json();
         if (!response.ok || !Array.isArray(data.files)) throw new Error(data.error || "Could not read the game repository.");
         if (live) setBackend(data.backend || "github-api");
-        if (live) setGames(data.files.map((f) => ({
+        if (live) setGames(withSlugs(data.files.map((f) => ({
           ...f,
           name: cleanName(f.name),
           file: f.name,
           category: classify(f.name),
           spotlight: f.name.includes(SPOTLIGHT.needle)
-        })).sort((a, b) => (b.spotlight - a.spotlight) || a.name.localeCompare(b.name, undefined, { numeric: true })));
+        }))).sort((a, b) => (b.spotlight - a.spotlight) || a.name.localeCompare(b.name, undefined, { numeric: true })));
       } catch (err) {
         if (live && err.name !== "AbortError") setError(err.message || "Could not load games.");
       } finally {
@@ -191,6 +237,8 @@ export default function MinecraftPage() {
         if (live && Array.isArray(data.builds)) setCommunity(data.builds.map((b) => ({ ...b, community: true, file: "community:" + b.id })));
       } catch {
         // Community builds are optional; the library works without them.
+      } finally {
+        if (live) setCommunityLoaded(true);
       }
     }
     load();
@@ -198,30 +246,66 @@ export default function MinecraftPage() {
     return () => { live = false; controller.current?.abort(); };
   }, []);
 
-  // Open a build straight from a shared link: ?play=<file> or ?build=<id>.
-  const [deepLinked, setDeepLinked] = useState(false);
+  // The open build comes from the address: /projects/minecraft/<slug> or
+  // /projects/minecraft/community/<id>.
+  const routeKey = router.isReady ? [].concat(router.query.path || []).join("/") : "";
+  const active = useMemo(() => {
+    if (!routeKey) return null;
+    const parts = routeKey.split("/");
+    if (parts.length === 2 && parts[0] === "community") return community.find((g) => g.id === parts[1]) || null;
+    if (parts.length === 1) return games.find((g) => g.slug === parts[0]) || null;
+    return null;
+  }, [routeKey, games, community]);
+  const waiting = Boolean(routeKey) && !active && (loading || (routeKey.startsWith("community/") && !communityLoaded));
+  const activeId = active ? active.file : "";
+
+  // A new build (or Back/Forward to one) starts loading from scratch.
   useEffect(() => {
-    if (deepLinked || loading) return;
+    if (!activeId) return;
+    setCopied(false);
+    setGameLoading(true);
+    setFrameKey((n) => n + 1);
+  }, [activeId]);
+
+  // An address that doesn't match any build goes back to the launcher.
+  useEffect(() => {
+    if (!routeKey || active || waiting) return;
+    setNotice("That build isn't available any more. Pick another one below.");
+    openedHere.current = false;
+    router.replace(BASE, undefined, { shallow: true, scroll: false });
+  }, [routeKey, active, waiting, router]);
+
+  // Old shared links (?play=<file> or ?build=<id>) move to the new addresses.
+  useEffect(() => {
+    if (!router.isReady || routeKey || loading) return;
     const params = new URLSearchParams(window.location.search);
     const file = params.get("play");
     const id = params.get("build");
-    if (!file && !id) return setDeepLinked(true);
+    if (!file && !id) return;
+    if (id && !communityLoaded) return;
     const game = file ? games.find((g) => g.file === file) : community.find((g) => g.id === id);
-    if (game) { setDeepLinked(true); play(game); }
-    else if (!id || community.length) setDeepLinked(true);
-  }, [loading, games, community, deepLinked]);
+    router.replace(game ? buildPath(game) : BASE, undefined, { shallow: true, scroll: false });
+    if (!game) setNotice("That build isn't available any more. Pick another one below.");
+  }, [router, routeKey, loading, games, community, communityLoaded]);
+
+  const close = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    if (openedHere.current) router.back();
+    else router.push(BASE, undefined, { shallow: true, scroll: false });
+    openedHere.current = false;
+  }, [router]);
 
   useEffect(() => {
-    if (!active) return;
-    const onKey = (event) => { if (event.key === "Escape") setActive(null); };
+    if (!routeKey) return;
+    const onKey = (event) => { if (event.key === "Escape" && !document.fullscreenElement) close(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active]);
+  }, [routeKey, close]);
 
   useEffect(() => {
-    document.body.classList.toggle("mc-modal-open", Boolean(active));
+    document.body.classList.toggle("mc-modal-open", Boolean(active || waiting));
     return () => document.body.classList.remove("mc-modal-open");
-  }, [active]);
+  }, [active, waiting]);
 
   const all = useMemo(() => games.concat(community), [games, community]);
   const filtered = useMemo(() => all.filter((game) => (category === "All" || (category === "Community" ? game.community : !game.community && game.category === category)) && (!query.trim() || game.name.toLowerCase().includes(query.trim().toLowerCase()) || (game.author || "").toLowerCase().includes(query.trim().toLowerCase()))), [all, category, query]);
@@ -233,9 +317,19 @@ export default function MinecraftPage() {
       document.getElementById("mc-library")?.scrollIntoView({ behavior: "smooth" });
       return;
     }
-    setCopied(false);
-    setActive(game);
-    setFrameKey((n) => n + 1);
+    setNotice("");
+    setControlsOpen(true);
+    const path = buildPath(game);
+    if (routeKey && active && buildPath(active) === path) return;
+    // Opening from inside an open build replaces it, so Back still leaves.
+    if (routeKey) router.replace(path, undefined, { shallow: true, scroll: false });
+    else {
+      openedHere.current = true;
+      router.push(path, undefined, { shallow: true, scroll: false });
+    }
+  }
+  function restart() {
+    setFrameKey((k) => k + 1);
     setGameLoading(true);
   }
   function filterTo(name) {
@@ -262,7 +356,7 @@ export default function MinecraftPage() {
   return (
     <>
       <Head>
-        <title>Minecraft — DigitBox</title>
+        <title>{active ? active.name + " — Minecraft — DigitBox" : "Minecraft — DigitBox"}</title>
         <meta name="description" content="Play Eaglercraft Minecraft editions, clients, and modpacks straight from DigitBox. Browse versions and launch a game in your browser." />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -290,6 +384,7 @@ export default function MinecraftPage() {
               <h1 id="mc-hero-title">PLAY<br /><span>MINECRAFT</span><br />ANYWHERE.</h1>
               <p className="mc-hero-copy">Explore blocky worlds, survive adventures, and try community-made clients. No installation. Just pick a build and play.</p>
               <div className="mc-hero-actions"><a href="#mc-library" className="mc-block-button mc-hero-play">▶ PLAY NOW <span>↗</span></a><button type="button" onClick={() => filterTo("All")} className="mc-outline-button">▦ BROWSE EDITIONS</button></div>
+              {notice ? <p className="mc-notice" role="status">{notice}</p> : null}
               <div className="mc-hero-stats"><span>◈ <strong>{loading ? "..." : all.length}</strong> builds available</span><span>✦ Instant browser play</span><span>⌘ Powered by GitHub</span></div>
             </div>
             <div className="mc-feature-stack" aria-label="Featured Minecraft versions">
@@ -353,11 +448,21 @@ export default function MinecraftPage() {
         <footer className="mc-footer"><div><span className="mc-footer-brand">DIGITBOX<span> × </span>MINECRAFT</span><p>Unofficial browser launcher. Not affiliated with Mojang or Microsoft. Community game builds retain their respective authorship.</p></div><nav className="mc-footer-links" aria-label="Minecraft page links"><Link href="/guides/minecraft-browser-builds">GUIDE</Link><Link href="/privacy#minecraft">PRIVACY</Link><Link href="/terms#community-builds">TERMS</Link><a href={SOURCE} target="_blank" rel="noreferrer">VIEW GAME REPOSITORY ↗</a></nav></footer>
       </div>
 
-      {active && <div className="mc-player-backdrop" role="presentation">
-        <div className="mc-player" ref={playRef} role="dialog" aria-modal="true" aria-label={"Playing " + active.name}>
-          <div className="mc-player-toolbar"><div className="mc-player-title"><span>▣</span><div><strong>{active.name}</strong><small>{active.community ? "COMMUNITY BUILD · ISOLATED" : "PLAYING FROM GITHUB"} · {prettySize(active.size)}</small></div></div><div className="mc-player-buttons"><button type="button" onClick={() => { setFrameKey((k) => k + 1); setGameLoading(true); }} title="Restart build">↻ <span>RESTART</span></button><button type="button" onClick={fullscreen} title="Fullscreen">⛶ <span>FULLSCREEN</span></button><button type="button" onClick={copyLink} title="Copy a link to this build">{copied ? "✓" : "🔗"} <span>{copied ? "COPIED" : "SHARE"}</span></button><a href={gameUrl} target="_blank" rel="noopener noreferrer" title="Open game in another tab">↗ <span>NEW TAB</span></a><button type="button" onClick={() => { if (document.fullscreenElement) document.exitFullscreen?.(); setActive(null); }} title="Exit game" className="mc-close">✕ <span>EXIT</span></button></div></div>
-          <div className="mc-player-stage">{gameLoading && <div className="mc-game-wait"><span className="mc-spinner" /><strong>LOADING WORLD...</strong><small>Larger builds may take a moment to load.</small></div>}
-            <iframe key={frameKey} title={"Minecraft: " + active.name} src={gameUrl} onLoad={() => setGameLoading(false)} allow="autoplay; fullscreen; gamepad" allowFullScreen sandbox={active.community ? "allow-scripts allow-pointer-lock allow-downloads allow-forms allow-modals" : "allow-scripts allow-same-origin allow-pointer-lock allow-downloads allow-forms allow-modals"} />
+      {(active || waiting) && <div className="mc-player-backdrop" role="presentation">
+        <div className="mc-player" ref={playRef} role="dialog" aria-modal="true" aria-label={active ? "Playing " + active.name : "Loading build"}>
+          <div className="mc-player-stage">
+            {(gameLoading || !active) && <div className="mc-game-wait"><span className="mc-spinner" /><strong>LOADING WORLD...</strong>{active ? <b className="mc-game-wait-name">{active.name}</b> : null}<small>Larger builds may take a moment to load.</small></div>}
+            {active && <iframe key={activeId + ":" + frameKey} title={"Minecraft: " + active.name} src={gameUrl} onLoad={() => setGameLoading(false)} allow="autoplay; fullscreen; gamepad" allowFullScreen sandbox={active.community ? "allow-scripts allow-pointer-lock allow-downloads allow-forms allow-modals" : "allow-scripts allow-same-origin allow-pointer-lock allow-downloads allow-forms allow-modals"} />}
+          </div>
+          <div className={"mc-float" + (controlsOpen ? "" : " mc-float-closed")} role="toolbar" aria-label="Game controls">
+            {controlsOpen && active ? <>
+              <button type="button" className="mc-float-btn" onClick={restart} aria-label="Restart build" data-tip="Restart">↻</button>
+              <button type="button" className="mc-float-btn" onClick={fullscreen} aria-label="Fullscreen" data-tip="Fullscreen">⛶</button>
+              <button type="button" className="mc-float-btn" onClick={copyLink} aria-label={copied ? "Link copied" : "Copy a link to this build"} data-tip={copied ? "Copied!" : "Share"}>{copied ? "✓" : "🔗"}</button>
+              <a className="mc-float-btn" href={gameUrl} target="_blank" rel="noopener noreferrer" aria-label="Open game in a new tab" data-tip="New tab">↗</a>
+            </> : null}
+            {active ? <button type="button" className="mc-float-btn mc-float-toggle" onClick={() => setControlsOpen((open) => !open)} aria-expanded={controlsOpen} aria-label={controlsOpen ? "Hide controls" : "Show controls"} data-tip={controlsOpen ? "Hide" : "Controls"}>{controlsOpen ? "›" : "☰"}</button> : null}
+            <button type="button" className="mc-float-btn mc-float-exit" onClick={close} aria-label="Exit game" data-tip="Exit">✕</button>
           </div>
         </div>
       </div>}

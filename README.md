@@ -75,7 +75,8 @@ Credit for Eaglercraft builds, community clients, mods, and Minecraft-related as
 ## Minecraft page
 
 `/projects/minecraft` lists every build in the public
-`all-of-eaglercraft` repository, features **Aerospace Client 26.3**, and
+`all-of-eaglercraft` repository and opens each at its own address (e.g.
+`/projects/minecraft/aerospace`), features **Aerospace Client 26.3**, and
 accepts community builds that visitors submit and admins approve at
 `/admin/minecraft`. The build list and game files have fallback sources
 (a bundled list, an optional mirror via `MINECRAFT_MIRROR_URL`, and GitHub's

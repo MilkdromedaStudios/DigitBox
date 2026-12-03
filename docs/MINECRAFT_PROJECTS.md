@@ -10,7 +10,7 @@ repository, plus community builds that visitors submit and an admin approves.
 `Aerospace Client 26.3` is the featured build: it's the front card in the hero,
 has its own spotlight section, and is pinned first in the library. To feature a
 different build, change `SPOTLIGHT` and the third `FEATURED` entry in
-`pages/projects/minecraft.js` (matched by part of the file name) and
+`pages/projects/minecraft/[[...path]].js` (matched by part of the file name) and
 `FEATURED_BUILD` in `lib/minecraftBuilds.js`.
 
 ## Backends
@@ -62,11 +62,24 @@ Submissions are stored in the Cloudflare D1 database (`minecraft_submissions`
 table, created automatically), so they work on the Cloudflare deployment. On
 deployments without D1 (e.g. Vercel) the form says submissions aren't open.
 
-## Share links
+## Build addresses and the player
 
-The player's **Share** button copies a link that opens the build directly:
-`/projects/minecraft?play=<file name>` for library builds and
-`/projects/minecraft?build=<id>` for community builds.
+Every build has its own address, which opens it straight away:
+
+- `/projects/minecraft/<build>` for library builds. The featured builds have
+  short ones (`ALIASES`: `/projects/minecraft/aerospace`,
+  `/projects/minecraft/eaglercraft-1.8`, `/projects/minecraft/eaglercraft-1.12`);
+  every other build's comes from its name, e.g.
+  `/projects/minecraft/eaglercraftx-1.8-en`.
+- `/projects/minecraft/community/<id>` for approved community builds.
+
+Opening and closing a build changes the address without leaving the page, so
+Back closes the game. The player's **Share** button copies the address. Old
+links (`?play=<file name>` and `?build=<id>`) move to the new addresses.
+
+The game fills the screen. Its controls (restart, fullscreen, share, new tab
+and exit) float in the top-right corner, faded until the pointer reaches
+them, and the **›** button folds them down to just exit.
 
 ## API summary
 

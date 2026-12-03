@@ -11,7 +11,7 @@ import { shareLink } from "../lib/share";
 import { useAllGames } from "../lib/useHubProjects";
 import { useLikes } from "../lib/useLikes";
 import { useVideos } from "../lib/useVideos";
-import { findLoadedVideo, lookupYouTube, useYouTubeFeed } from "../lib/useYouTube";
+import { findLoadedVideo, lookupYouTube, schoolHoursNow, useYouTubeFeed } from "../lib/useYouTube";
 import { YouTubeAttribution } from "../components/YouTubeLogo";
 
 const LONG_DESCRIPTION = 220;
@@ -54,14 +54,21 @@ export default function WatchPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ownVideos, id, validId, recommended.videos]
   );
-  const video = validId ? known || (lookedUp?.id === id ? lookedUp : normalizeVideo({ id, title: "YouTube video" })) : null;
-  const playing = Boolean(video) && playingId === video.id;
+  // During school hours a video can't play until /api/youtube has checked it
+  // (lib/kidSafe.js); the rest of the time it plays straight away.
+  const school = router.isReady && schoolHoursNow();
+  const checked = !school || Boolean(known) || lookedUp?.id === id;
+  const video = validId ? known || (lookedUp?.id === id ? lookedUp : normalizeVideo({ id, title: school ? "Loading video…" : "YouTube video" })) : null;
+  const playing = Boolean(video) && checked && !video.blocked && playingId === video.id;
 
   useEffect(() => {
     if (!validId || known) return undefined;
     let active = true;
     lookupYouTube([id]).then((found) => {
-      if (active && found.get(id)) setLookedUp(found.get(id));
+      if (!active) return;
+      if (found.get(id)) setLookedUp(found.get(id));
+      // During school hours a video that couldn't be checked isn't shown.
+      else if (schoolHoursNow()) setLookedUp(normalizeVideo({ id, title: "Video unavailable", blocked: true }));
     });
     return () => {
       active = false;
@@ -81,6 +88,23 @@ export default function WatchPage() {
   const allGames = useAllGames();
 
   if (!router.isReady) return <div className="watch" aria-busy="true"><div className="watch-player" /></div>;
+
+  if (video && video.blocked) {
+    return (
+      <div className="hub-page">
+        <Head>
+          <title>Video unavailable - DigitBox</title>
+          <meta name="robots" content="noindex,follow" />
+        </Head>
+        <div className="hub-empty">
+          <Icon name="videos" />
+          <h2>Video unavailable</h2>
+          <p>This video can&apos;t be played right now. Pick something from the Videos page instead.</p>
+          <Link href="/videos" className="hub-pill-btn is-primary">Browse videos</Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!video) {
     return (
@@ -120,7 +144,10 @@ export default function WatchPage() {
       <div className="watch">
         <div className="watch-primary">
           <div className={"watch-player" + (video.short ? " is-short" : "")}>
-            {video.embeddable && !playing ? (
+            {!checked ? (
+              // No thumbnail until the video has been checked.
+              <div className="watch-blocked" aria-busy="true" />
+            ) : video.embeddable && !playing ? (
               <button type="button" className="watch-poster" onClick={() => setPlayingId(video.id)} aria-label={"Play " + video.title}>
                 <img src={video.thumb} alt="" />
                 <span className="hub-spotlight-play"><span><Icon name="play" size={34} /></span></span>

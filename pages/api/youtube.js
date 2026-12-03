@@ -1,15 +1,20 @@
 import { jsonResponse } from "../../lib/apiResponse";
 import { cachedJson, hasCacheApi } from "../../lib/edgeCache";
 import videoData from "../../data/videos.json";
+import { DEFAULT_TIME_ZONE, isSchoolHours, isTimeZone, secondsUntilSwitch } from "../../lib/schoolHours";
 import {
   CATEGORIES,
+  KIDS_TOPICS,
   availableCategories,
   checkKey,
+  kidsRecommendedVideos,
+  kidsTopic,
   lookupVideos,
   popularVideos,
   recommendedVideos,
   searchVideos,
   shortsVideos,
+  topicVideos,
   youtubeConfigured,
 } from "../../lib/youtube";
 
@@ -22,6 +27,13 @@ export const config = { runtime: "edge" };
 // feed=categories) and, when YouTube failed with nothing cached to fall back
 // on, an `error` reason. Cache lifetimes are set to stay well inside the
 // daily quota (see lib/youtube.js and docs/YOUTUBE_API_SETUP.md).
+//
+// School hours (lib/schoolHours.js: weekdays 8:15 AM - 3:00 PM where the
+// visitor is) switch every feed to kids mode: kid-safe gaming only
+// (lib/kidSafe.js), with KIDS_TOPICS as the categories. The browser sends its
+// time zone (&tz=) and its own view of the mode (&m=s|o), which also keeps
+// the two modes apart in shared caches; the IP-based time zone the host
+// provides counts too, and any of them saying "school" is enough.
 
 const HOUR = 60 * 60 * 1000;
 const PAGE_TOKEN = /^[A-Za-z0-9_-]{1,100}$/;
@@ -46,6 +58,22 @@ function regionMode(req) {
   return { region: /^[A-Z]{2}$/.test(setting) ? setting : "US", perVisitor: false };
 }
 
+// Every time zone that applies to this visitor: the host's IP-based one
+// (Vercel; Cloudflare with visitor location headers on) and the browser's.
+function timeZonesOf(req, params) {
+  const zones = [req.headers.get("x-vercel-ip-timezone"), req.headers.get("cf-timezone"), req.cf && req.cf.timezone, params.get("tz")];
+  const valid = [...new Set(zones.filter(isTimeZone))];
+  return valid.length ? valid : [DEFAULT_TIME_ZONE];
+}
+
+function schoolMode(req, params) {
+  const zones = timeZonesOf(req, params);
+  const kids = params.get("m") === "s" || zones.some((zone) => isSchoolHours(zone));
+  // Seconds until any of them switches mode: no cache holds a response longer.
+  const switchIn = Math.min(...zones.map((zone) => secondsUntilSwitch(zone)));
+  return { kids, switchIn };
+}
+
 const categoriesFor = (region) =>
   cachedJson("yt:categories:" + region, 24 * HOUR, () => availableCategories({ region }));
 
@@ -57,17 +85,72 @@ const recommendedFor = (region) =>
     return recommendedVideos({ region, categoryIds: available.map((category) => category.id) });
   });
 
+const kidsRecommendedFor = (region) =>
+  cachedJson("yt:kids:recommended:" + region, 6 * HOUR, () => kidsRecommendedVideos({ region }));
+
 // s-maxage and stale-while-revalidate let Vercel's CDN cache responses too
-// (Cloudflare caches in code, lib/edgeCache.js).
-function reply(body, maxAgeSeconds, perVisitor) {
+// (Cloudflare caches in code, lib/edgeCache.js). No lifetime runs past the
+// next school-hours switch (switchIn seconds).
+function reply(body, maxAgeSeconds, perVisitor, switchIn = Infinity) {
+  const cap = (seconds) => Math.max(1, Math.min(seconds, switchIn));
   const headers = {
     "Content-Type": "application/json",
     "Cache-Control": maxAgeSeconds
-      ? "public, max-age=" + maxAgeSeconds + ", s-maxage=" + maxAgeSeconds * 4 + ", stale-while-revalidate=" + maxAgeSeconds * 8
+      ? "public, max-age=" + cap(maxAgeSeconds) + ", s-maxage=" + cap(maxAgeSeconds * 4) + ", stale-while-revalidate=" + cap(maxAgeSeconds * 8)
       : "no-store",
   };
-  if (perVisitor) headers.Vary = "X-Vercel-IP-Country";
+  // The IP time zone can decide the school-hours mode (schoolMode).
+  headers.Vary = perVisitor ? "X-Vercel-IP-Country, X-Vercel-IP-Timezone" : "X-Vercel-IP-Timezone";
   return new Response(JSON.stringify(body), { status: 200, headers });
+}
+
+// Kids mode (school hours): the same feeds, kid-safe gaming only. Cached
+// under their own keys, apart from the normal ones.
+async function loadKidsFeed(feed, params, region) {
+  const pageToken = params.get("page") || undefined;
+  const page = pageToken || "1";
+
+  switch (feed) {
+    case "recommended":
+      return kidsRecommendedFor(region);
+
+    case "categories":
+      return { categories: KIDS_TOPICS.map(({ id, label }) => ({ id, label })) };
+
+    case "videos": {
+      const category = params.get("category") || "";
+      if (!category) {
+        return cachedJson(["yt:kids:gaming", region, page].join(":"), 3 * HOUR, () => popularVideos({ region, pageToken, kids: true }));
+      }
+      const topic = kidsTopic(category);
+      if (!topic) return { videos: [], nextPageToken: null };
+      return cachedJson(["yt:kids:topic", region, topic.id, page].join(":"), 12 * HOUR, () => topicVideos({ topic, region, pageToken }));
+    }
+
+    case "shorts":
+      return cachedJson("yt:kids:shorts:" + region, 12 * HOUR, async () => {
+        const recommended = await kidsRecommendedFor(region).catch(() => ({ videos: [] }));
+        const channelIds = [...recommended.videos.map((video) => video.channelId), ...videoData.channels.map((channel) => channel.id)];
+        return shortsVideos({ region, channelIds, kids: true });
+      });
+
+    case "search": {
+      const q = Array.from((params.get("q") || "").trim().replace(/\s+/g, " ")).slice(0, 100).join("");
+      if (!q) return { videos: [], nextPageToken: null };
+      return cachedJson(["yt:kids:search", region, q.toLowerCase(), page].join(":"), 12 * HOUR, () =>
+        searchVideos({ q, region, pageToken, kids: true })
+      );
+    }
+
+    case "lookup": {
+      const ids = [...new Set((params.get("ids") || "").split(",").filter((id) => VIDEO_ID.test(id)))].slice(0, 50).sort();
+      if (!ids.length) return null;
+      return cachedJson("yt:kids:lookup:" + region + ":" + ids.join(","), 24 * HOUR, () => lookupVideos({ ids, region, kids: true }));
+    }
+
+    default:
+      return null;
+  }
 }
 
 async function loadFeed(feed, params, region) {
@@ -83,6 +166,8 @@ async function loadFeed(feed, params, region) {
 
     case "videos": {
       const category = params.get("category") || "";
+      // A shelf from the other mode (the page was open across a switch).
+      if (category && kidsTopic(category)) return { videos: [], nextPageToken: null };
       if (category && !CATEGORIES.some((item) => item.id === category)) return null;
       return cachedJson(["yt:popular", region, category || "all", page].join(":"), 3 * HOUR, () =>
         popularVideos({ region, categoryId: category || undefined, pageToken })
@@ -146,13 +231,14 @@ export default async function handler(req) {
     return reply({ configured: true, ...result, region }, 0);
   }
 
+  const { kids, switchIn } = schoolMode(req, params);
   try {
-    const result = await loadFeed(feed, params, region);
+    const result = kids ? await loadKidsFeed(feed, params, region) : await loadFeed(feed, params, region);
     if (!result) return jsonResponse({ error: "Invalid request" }, 400);
     const maxAge = CLIENT_MAX_AGE[feed];
-    if (result.categories) return reply({ configured: true, categories: result.categories }, maxAge, perVisitor);
-    return reply({ configured: true, videos: result.videos, nextPageToken: result.nextPageToken || null }, maxAge, perVisitor);
+    if (result.categories) return reply({ configured: true, categories: result.categories }, maxAge, perVisitor, switchIn);
+    return reply({ configured: true, videos: result.videos, nextPageToken: result.nextPageToken || null }, maxAge, perVisitor, switchIn);
   } catch (error) {
-    return reply({ configured: true, error: reasonOf(error), videos: [], nextPageToken: null }, 60, perVisitor);
+    return reply({ configured: true, error: reasonOf(error), videos: [], nextPageToken: null }, 60, perVisitor, switchIn);
   }
 }

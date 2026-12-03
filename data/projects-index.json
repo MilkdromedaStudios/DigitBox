@@ -2,7 +2,7 @@
   {
     "title": "Minecraft",
     "slug": "minecraft",
-    "path": "pages/projects/minecraft.js",
+    "path": "pages/projects/minecraft/[[...path]].js",
     "excerpt": "Explore Eaglercraft Minecraft versions, clients and modpacks from the live GitHub game catalog."
   },
   {
