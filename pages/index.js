@@ -188,12 +188,12 @@ export default function HomePage() {
               <div className="hub-shelf-head">
                 <div>
                   <h2 id="hub-help-heading"><Icon name="posts" /> Guides and help</h2>
-                  <p className="hub-shelf-sub">Original explanations of DigitBox features, limitations, and common fixes.</p>
+                  <p className="hub-shelf-sub">Beginner guides to the games on DigitBox, and how DigitBox's features work.</p>
                 </div>
                 <Link href="/guides" className="hub-pill-btn">All guides <Icon name="chevron" size={16} /></Link>
               </div>
               <div className="hub-guide-grid">
-                {GUIDES.map((guide) => (
+                {GUIDES.slice(0, 6).map((guide) => (
                   <article className="hub-guide-card" key={guide.slug}>
                     <span className="hub-guide-meta">{guide.readingTime} · Reviewed {guide.updated}</span>
                     <h3><Link href={"/guides/" + guide.slug}>{guide.title}</Link></h3>

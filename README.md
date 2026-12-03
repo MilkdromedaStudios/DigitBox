@@ -11,15 +11,16 @@ and DEEPFORGE) is archived in [`archive/`](archive/README.md).
 ## DigitBox AI
 
 The **AI** tab (`/ai`) is a chat assistant powered by
-[Static](https://github.com/MilkdromedaStudios/Static). Free accounts get 5
-messages a day with NVIDIA's Nemotron 3.5 Lightning; DigitBox Pro is unlimited
-and adds Nemotron 3 Ultra. Both models are free on OpenRouter. Replies can
+[Static](https://github.com/MilkdromedaStudios/Static). Anyone can chat with
+Basic, unlimited and without signing in (one message every 5 seconds). Free
+accounts also get 5 messages a day with GPT-OSS 20B; DigitBox Pro is unlimited
+and adds GPT-OSS 120B. Both are OpenAI's open-weight models, on Groq's free tier. Replies can
 include downloadable files (documents, CSV, SVG images, 3D models, calendar
 events). The same API gives real answers
 to the [Static web demo](https://milkdromedastudios.github.io/Static/), which
 connects to a visitor's DigitBox account at `/ai/connect`.
 
-It needs one server-side variable, `AI_API_KEY` (an OpenRouter key), set in
+It needs one server-side variable, `GROQ_API_KEY` (a Groq key), set in
 Cloudflare Pages. **[docs/DIGITBOX_AI_SETUP.md](docs/DIGITBOX_AI_SETUP.md)**
 covers the key, the plans and limits, other models and providers, and the API.
 
