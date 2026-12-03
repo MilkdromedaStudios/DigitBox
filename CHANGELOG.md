@@ -3,6 +3,17 @@
 All notable changes to **digitbox.dev**. This list is grouped by feature; the
 most recent work is at the top.
 
+## 37 new games and a built-in web browser
+
+- **37 open-source games** now sit at the top of the games list, right after
+  Minecraft: Clumsy Bird, Tower Building, Sandspiel, Candy Box 2,
+  A Dark Room, shapez, PROXX, Elevator Saga, Particle Clicker and more.
+  Each plays from its author's own site and is credited in the player's
+  panel, with its license and source code.
+- **Browser** (in the sidebar): tabs, an address bar, back/forward and a
+  start page of sites that work inside DigitBox. Sites that don't allow
+  being shown inside other sites get an "Open in a new tab" button.
+
 ## Minecraft: a page for every build, floating game controls
 
 - **Every build has its own address**, like `/projects/minecraft/aerospace`

@@ -7,6 +7,7 @@ import "../styles/tab-settings.css";
 import "../styles/minecraft.css";
 import "../styles/ai.css";
 import "../styles/misc.css";
+import "../styles/browser.css";
 import Layout from "../components/Layout";
 import { TabSettingsSync } from "../components/TabSettings";
 import PageTransition from "../components/PageTransition";

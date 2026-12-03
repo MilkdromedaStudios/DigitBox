@@ -1,7 +1,7 @@
 import Head from "next/head";
 import GameFrame from "../../components/GameFrame";
 import HubProjectFrame from "../../components/HubProjectFrame";
-import { GAMES } from "../../lib/catalog";
+import { GAMES, findOpenGame } from "../../lib/catalog";
 import { blockedBuiltIns, builtInForFile, getProject, isValidSlug } from "../../lib/hubProjects";
 import { getD1 } from "../../lib/serverAuth";
 
@@ -10,7 +10,7 @@ import { getD1 } from "../../lib/serverAuth";
 // but fails the Cloudflare Pages build.
 export const config = { runtime: "experimental-edge" };
 
-export default function ProjectRunner({ hubProject, src, title, slug, isExternal }) {
+export default function ProjectRunner({ hubProject, src, title, slug, isExternal, credit }) {
   if (hubProject) {
     return (
       <>
@@ -29,7 +29,7 @@ export default function ProjectRunner({ hubProject, src, title, slug, isExternal
         <title>{(title || "Game") + " - DigitBox"}</title>
         <meta name="robots" content="noindex,follow" />
       </Head>
-      <GameFrame src={src} title={title} slug={slug} isExternal={isExternal} />
+      <GameFrame src={src} title={title} slug={slug} isExternal={isExternal} credit={credit || null} />
     </>
   );
 }
@@ -62,6 +62,21 @@ export async function getServerSideProps({ params }) {
         title: "Five Nights at Freddy's Launcher",
         slug: "fnaf-launcher",
         isExternal: true,
+      },
+    };
+  }
+
+  // Open-source games play from their authors' own sites (data/open-games.json).
+  const openGame = findOpenGame(slug);
+  if (openGame) {
+    if (await isBlocked(slug)) return { notFound: true };
+    return {
+      props: {
+        src: openGame.open.url,
+        title: openGame.title,
+        slug: openGame.slug,
+        isExternal: true,
+        credit: openGame.open,
       },
     };
   }
