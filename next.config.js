@@ -13,6 +13,7 @@ const nextConfig = {
         // as an Edge API route. Keep this rewrite internal so visitors never
         // see or configure a backend URL.
         { source: "/v1/:path*", destination: "/api/deepforge/v1/:path*" },
+        { source: "/sitemap.xml", destination: "/api/sitemap" },
       ],
       afterFiles: [],
       fallback: [],

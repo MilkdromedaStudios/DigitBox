@@ -52,11 +52,16 @@ export default function AboutPage() {
         <h2>Guides and practical help</h2>
         <p>
           DigitBox publishes original help articles about features that need
-          more explanation than a button or game card can provide. The current
-          guides cover the beta game-save system, browser-game troubleshooting,
-          and how to choose an entry in the unofficial Minecraft browser-build
-          directory. Each guide includes its review date and explains known
-          limitations rather than promising that every game behaves the same way.
+          more explanation than a button or game card can provide, and guides
+          to the open-source games in the catalogue. The game guides are
+          written after playing each game and checking its published source
+          code: beginner guides to Elevator Saga, shapez, A Dark Room and
+          Sandspiel, the real physics behind Particle Clicker, and how to learn
+          programming from games. The help guides cover the beta game-save
+          system, browser-game troubleshooting, open-source licenses, the
+          DigitBox browser and the unofficial Minecraft browser-build directory.
+          Each guide includes its review date and explains known limitations
+          rather than promising that every game behaves the same way.
         </p>
         <p><Link href="/guides" className="text-link">Read the DigitBox guides</Link>.</p>
 

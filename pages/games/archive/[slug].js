@@ -62,8 +62,11 @@ export default function ArchiveGamePage({ game }) {
   return (
     <>
       <Head>
-        <title>{game.title} | DigitBox Games</title>
+        <title>{game.title + " | DigitBox Games"}</title>
         <meta name="description" content={"Play " + game.title + " on DigitBox."} />
+        {/* Game-only screens with no original writing: keep them out of
+            search results and the sitemap. */}
+        <meta name="robots" content="noindex,follow" />
       </Head>
       <main className="archive-shell">
         <div className="archive-bar">

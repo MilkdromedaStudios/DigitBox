@@ -125,7 +125,7 @@ export default function ConnectDigitBoxAi() {
                   <span>
                     It can chat with DigitBox AI on your{" "}
                     <strong>{status?.plan === "pro" ? "Pro plan (unlimited)" : "free plan (" + (status?.freeDailyLimit ?? 5) + " messages a day)"}</strong>
-                    {status?.plan === "pro" && proModel ? ", with " + proModel.label + " and " + (freeModel?.label || "Nemotron") : freeModel ? ", with " + freeModel.label : ""}.
+                    {status?.plan === "pro" && proModel ? ", with " + proModel.label + " and " + (freeModel?.label || "GPT-OSS 20B") : freeModel ? ", with " + freeModel.label : ""}.
                   </span>
                 </li>
                 <li>

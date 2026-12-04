@@ -1361,6 +1361,11 @@ body[data-theme="light"] .admin-field-error { color: #b91c1c; }
 .hub-guide-body p{margin:10px 0;color:var(--text);line-height:1.8}
 .hub-guide-body ul{padding-left:1.35rem;margin:12px 0}
 .hub-guide-body li{padding:3px 0 3px 4px;color:var(--text);line-height:1.7}
+.hub-guide-code{margin:14px 0;padding:14px 16px;overflow-x:auto;border:1px solid var(--hub-line);border-radius:12px;background:color-mix(in srgb,var(--surface) 70%,#000 30%);font-size:.86rem;line-height:1.55;tab-size:4}
+.hub-guide-code code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text);white-space:pre}
+.hub-guide-body p code,.hub-guide-body li code{padding:1px 5px;border-radius:6px;background:color-mix(in srgb,var(--surface) 60%,#000 40%);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+.hub-guide-play{display:inline-flex;align-items:center;gap:8px;margin:0 0 6px;padding:10px 16px;border-radius:999px;background:var(--accent);color:#fff!important;font-weight:800}
+.hub-guide-section-title{margin:26px 0 4px;font-size:1.05rem;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
 .hub-guide-related{display:flex;flex-wrap:wrap;gap:14px 24px;margin-top:34px;padding-top:20px;border-top:1px solid var(--hub-line)}
 .hub-guide-note{max-width:860px;color:var(--muted);font-size:.9rem;line-height:1.65}
 .hub-home-intro{margin:6px 0 26px;padding:22px 24px;border:1px solid var(--hub-line);border-radius:20px;background:color-mix(in srgb,var(--surface) 78%,transparent)}

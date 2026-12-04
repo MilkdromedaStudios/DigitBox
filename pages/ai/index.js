@@ -119,7 +119,14 @@ function Message({ message, streaming }) {
 }
 
 function PlanPill({ status }) {
-  if (!status?.signedIn) return null;
+  if (!status || status.storage === false || status.configured === false) return null;
+  if (!status.signedIn) {
+    return (
+      <Link href="/login?next=/ai" className="ai-plan" title="You're using Basic without an account. Sign in for more models.">
+        Guest · Sign in for more
+      </Link>
+    );
+  }
   if (status.plan === "pro") {
     return (
       <span className="ai-plan is-pro" title="DigitBox Pro: every model, no daily limit">
@@ -145,6 +152,9 @@ export default function DigitBoxAiPage() {
   const [notice, setNotice] = useState(null);
   const [modelId, setModelId] = useState("");
   const [listOpen, setListOpen] = useState(false);
+  // Basic (and any other "open" model) allows one message per cooldown.
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [now, setNow] = useState(0);
   const abortRef = useRef(null);
   const streamTextRef = useRef("");
   const scrollRef = useRef(null);
@@ -186,6 +196,20 @@ export default function DigitBoxAiPage() {
     const usable = (id) => status.models.some((m) => m.id === id && !m.locked && m.configured);
     setModelId(usable(saved) ? saved : status.defaultModel || status.models.find((m) => !m.locked)?.id || "");
   }, [status]);
+
+  useEffect(() => {
+    if (!cooldownUntil) return undefined;
+    setNow(Date.now());
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= cooldownUntil) {
+        setCooldownUntil(0);
+        setNotice((previous) => (previous?.code === "cooldown" ? null : previous));
+      }
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [cooldownUntil]);
 
   const activeChat = useMemo(() => chats.find((c) => c.id === activeId) || null, [chats, activeId]);
   const messages = activeChat?.messages || [];
@@ -266,10 +290,12 @@ export default function DigitBoxAiPage() {
   async function send(text) {
     const prompt = String(text || "").trim();
     if (!prompt || streaming || !activeChat) return;
-    if (!status?.signedIn) {
-      setNotice({ code: "signed_out", message: "Sign in to DigitBox to chat with DigitBox AI." });
+    const chosen = status?.models?.find((m) => m.id === modelId);
+    if (!chosen || chosen.locked) {
+      if (!status?.signedIn) setNotice({ code: "signed_out", message: "Sign in to DigitBox to use " + (chosen?.label || "that model") + "." });
       return;
     }
+    if (chosen.tier === "open" && cooldownUntil > Date.now()) return;
     const chatId = activeChat.id;
     setInput("");
     setNotice(null);
@@ -287,7 +313,8 @@ export default function DigitBoxAiPage() {
     abortRef.current = controller;
     streamTextRef.current = "";
     setStreaming({ chatId, text: "" });
-    const modelLabel = status.models.find((m) => m.id === modelId)?.label || "";
+    const modelLabel = chosen.label || "";
+    if (chosen.tier === "open" && status.cooldownSeconds) setCooldownUntil(Date.now() + status.cooldownSeconds * 1000);
 
     try {
       const result = await streamAiChat({
@@ -303,6 +330,12 @@ export default function DigitBoxAiPage() {
     } catch (error) {
       const partial = streamTextRef.current || error?.partial || "";
       if (partial) updateMessages(chatId, (list) => [...list, { role: "assistant", content: partial, model: modelLabel, stopped: true }]);
+      if (error?.code === "cooldown") {
+        // Too quick: give the message back so it can be sent when the wait is over.
+        updateMessages(chatId, (list) => list.slice(0, -1));
+        setInput(prompt);
+        setCooldownUntil(Date.now() + (Number(error.retryAfterMs) || 1000));
+      }
       if (error?.name !== "AbortError") setNotice({ code: error?.code || "", message: error?.message || "DigitBox AI request failed." });
     } finally {
       abortRef.current = null;
@@ -328,14 +361,18 @@ export default function DigitBoxAiPage() {
   const offline = Boolean(status && (status.storage === false || status.configured === false || (status.error && !status.signedIn && !status.models?.length)));
   const freeModel = status?.models?.find((m) => m.tier === "free");
   const proModel = status?.models?.find((m) => m.tier === "pro");
+  const basicModel = status?.models?.find((m) => m.tier === "open" && m.configured);
+  const chosenModel = status?.models?.find((m) => m.id === modelId);
   const showStreaming = streaming && streaming.chatId === activeId;
-  const canSend = signedIn && !offline && !streaming && Boolean(modelId);
+  const waitSeconds = chosenModel?.tier === "open" && cooldownUntil > now ? Math.ceil((cooldownUntil - now) / 1000) : 0;
+  const canChat = !loading && !offline && Boolean(chosenModel && !chosenModel.locked);
+  const canSend = canChat && !streaming && !waitSeconds;
 
   return (
     <>
       <Head>
         <title>DigitBox AI - DigitBox</title>
-        <meta name="description" content="DigitBox AI, powered by Static: chat, plan, write and make files. Free with a DigitBox account, unlimited with DigitBox Pro." />
+        <meta name="description" content="DigitBox AI, powered by Static: chat, plan, write and make files. Basic is free and unlimited with no sign-in; accounts and DigitBox Pro unlock bigger models." />
       </Head>
 
       <div className={"ai-page" + (listOpen ? " is-list-open" : "")}>
@@ -382,14 +419,14 @@ export default function DigitBoxAiPage() {
             </div>
             <div className="ai-head-end">
               <PlanPill status={status} />
-              {signedIn && status.models?.length > 0 && (
+              {!offline && status?.models?.length > 0 && (
                 <label className="ai-model">
                   <span className="sr-only">Model</span>
                   <select value={modelId} onChange={(event) => chooseModel(event.target.value)} disabled={Boolean(streaming)}>
                     {status.models.map((model) => (
                       <option key={model.id} value={model.id} disabled={model.locked || !model.configured}>
                         {model.label}
-                        {model.locked ? " · Pro" : !model.configured ? " · off" : ""}
+                        {!model.configured ? " · off" : model.needs === "pro" ? " · Pro" : model.needs === "account" ? " · Sign in" : model.tier === "open" ? " · Unlimited" : ""}
                       </option>
                     ))}
                   </select>
@@ -410,27 +447,34 @@ export default function DigitBoxAiPage() {
 
                   {!loading && !signedIn && !offline && (
                     <div className="ai-plans">
+                      {basicModel && (
+                        <div className="ai-plan-card">
+                          <small>NO ACCOUNT</small>
+                          <strong>Unlimited chats</strong>
+                          <span>with {basicModel.label}, one message every {status.cooldownSeconds || 5} seconds. Start typing below.</span>
+                        </div>
+                      )}
                       <div className="ai-plan-card">
                         <small>FREE ACCOUNT</small>
                         <strong>{status.freeDailyLimit} messages a day</strong>
-                        <span>with {freeModel?.label || "Nemotron"}</span>
+                        <span>with {freeModel?.label || "GPT-OSS 20B"}</span>
                       </div>
                       <div className="ai-plan-card is-pro">
                         <small>DIGITBOX PRO</small>
                         <strong>Unlimited chats</strong>
                         <span>
                           {proModel ? proModel.label + " and " : ""}
-                          {freeModel?.label || "Nemotron"}
+                          {freeModel?.label || "GPT-OSS 20B"}
                         </span>
                       </div>
                       <Link href="/login?next=/ai" className="hub-pill-btn is-primary ai-plans-cta">
                         <Icon name="login" size={18} />
-                        Sign in to start
+                        {basicModel ? "Sign in for more" : "Sign in to start"}
                       </Link>
                     </div>
                   )}
 
-                  {signedIn && !offline && (
+                  {canChat && (
                     <div className="ai-suggestions">
                       {SUGGESTIONS.map((item) => (
                         <button key={item.title} type="button" className="ai-suggestion" onClick={() => send(item.prompt)}>
@@ -465,6 +509,11 @@ export default function DigitBoxAiPage() {
                 {(notice.code === "limit_reached" || notice.code === "pro_required") && status?.plan !== "pro" && (
                   <Link href="/profile#digitbox-pro" className="hub-pill-btn is-primary">Get Pro</Link>
                 )}
+                {notice.code === "limit_reached" && basicModel && modelId !== basicModel.id && (
+                  <button type="button" className="hub-pill-btn" onClick={() => { chooseModel(basicModel.id); setNotice(null); }}>
+                    Use {basicModel.label} (unlimited)
+                  </button>
+                )}
                 {notice.code === "signed_out" && (
                   <Link href="/login?next=/ai" className="hub-pill-btn is-primary">Sign in</Link>
                 )}
@@ -479,25 +528,29 @@ export default function DigitBoxAiPage() {
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder={signedIn ? "Message DigitBox AI" : "Sign in to message DigitBox AI"}
+                placeholder={canChat ? (waitSeconds ? "You can send again in " + waitSeconds + "s" : "Message DigitBox AI") : "Sign in to message DigitBox AI"}
                 aria-label="Message DigitBox AI"
                 rows={1}
                 maxLength={16000}
-                disabled={!signedIn || offline}
+                disabled={!canChat}
               />
               {streaming ? (
                 <button type="button" className="ai-send is-stop" aria-label="Stop" title="Stop" onClick={() => abortRef.current?.abort()}>
                   <Icon name="stop" size={18} />
                 </button>
               ) : (
-                <button type="submit" className="ai-send" aria-label="Send" title="Send" disabled={!canSend || !input.trim()}>
-                  <Icon name="send" size={20} strokeWidth={2.2} />
+                <button type="submit" className={"ai-send" + (waitSeconds ? " is-waiting" : "")} aria-label={waitSeconds ? "Wait " + waitSeconds + " seconds" : "Send"} title={waitSeconds ? "Wait " + waitSeconds + "s" : "Send"} disabled={!canSend || !input.trim()}>
+                  {waitSeconds ? <span className="ai-send-wait">{waitSeconds}</span> : <Icon name="send" size={20} strokeWidth={2.2} />}
                 </button>
               )}
             </form>
             <p className="ai-fineprint">
               DigitBox AI can make mistakes. Don&apos;t share passwords or private details.
-              {status?.plan === "free" ? " Free messages reset every day at midnight UTC." : ""}
+              {chosenModel?.tier === "open"
+                ? " " + chosenModel.label + " is unlimited, one message every " + (status?.cooldownSeconds || 5) + " seconds."
+                : status?.plan === "free"
+                  ? " Free messages reset every day at midnight UTC."
+                  : ""}
             </p>
           </div>
         </section>

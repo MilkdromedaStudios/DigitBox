@@ -3,6 +3,24 @@
 All notable changes to **digitbox.dev**. This list is grouped by feature; the
 most recent work is at the top.
 
+## DigitBox AI: Basic for everyone, now on Groq
+
+- **Basic** is free, unlimited and needs no account: one message every
+  5 seconds. Short, quick answers.
+- Signed-in accounts get 5 messages a day with **GPT-OSS 20B**; DigitBox Pro
+  is unlimited and adds **GPT-OSS 120B**. Both are OpenAI's open models, run
+  by Groq. (These replace the Nemotron models.)
+- Used up today's messages? The notice now offers to switch to Basic.
+
+## New game guides, and help that's easier to find
+
+- **Eight new guides**: beginner guides to Elevator Saga, shapez, A Dark Room
+  and Sandspiel, the real physics behind Particle Clicker, learning to code
+  with games, what open-source games are, and how the DigitBox browser works.
+- Guides can now show code, link straight to their game, and every page has
+  a proper title.
+- The site now has a sitemap.
+
 ## 37 new games and a built-in web browser
 
 - **37 open-source games** now sit at the top of the games list, right after
@@ -12,7 +30,7 @@ most recent work is at the top.
   panel, with its license and source code.
 - **Browser** (in the sidebar): tabs, an address bar, back/forward and a
   start page of sites that work inside DigitBox. Sites that don't allow
-  being shown inside other sites get an "Open in a new tab" button.
+  being shown inside other sites open in their own window instead.
 
 ## Minecraft: a page for every build, floating game controls
 
