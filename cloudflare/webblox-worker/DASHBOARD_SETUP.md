@@ -1,6 +1,9 @@
 # roblox.digitbox.dev: setup with only the Cloudflare dashboard
 
-No terminal, no Wrangler, no R2 uploads. You paste one file.
+No terminal, no Wrangler, no R2 uploads. You paste one file, and it is the
+whole Roblox site: home page with popular games, search, a page for every
+game with its live stats, Saved games, and the player that runs games right
+in DigitBox. digitbox.dev/roblox sends people here.
 
 ## 1. Create the Worker
 1. Open dash.cloudflare.com, then **Workers & Pages** → **Create** → **Create Worker** (start from "Hello World").
@@ -49,21 +52,29 @@ while you want everyone to test it.
 
 ## 5. Check it
 - `https://roblox.digitbox.dev/health` shows `ok`.
-- `https://roblox.digitbox.dev/` signs you in (if you did step 4), then shows the Webblox launcher.
-- `https://roblox.digitbox.dev/blox/?placeId=920587237` opens a game directly.
-- To join, the page asks for a Roblox sign-in. It stays in that browser and is
+- `https://roblox.digitbox.dev/` shows popular games (sign in first if you did step 4).
+- Search for a game, or paste a roblox.com game link into the search box.
+- Click a game: its page shows players, visits, favorites, rating and more.
+  **▶ Play in DigitBox** runs it on this site; **Play on Roblox** opens Roblox's
+  own web player.
+- The footer says which Roblox engine build the player uses and whether it is
+  already saved in your R2 bucket.
+- To join, the player asks for a Roblox sign-in. It stays in that browser and is
   sent only to Roblox, encrypted.
 
-## 6. Show the button on DigitBox
-In **Workers & Pages** → the **digitbox** Pages project → **Settings** →
-**Variables and Secrets**, add `WEBBLOX_PLAYER_ORIGIN` = `https://roblox.digitbox.dev`,
-then redeploy Pages (Deployments → latest → **Retry deployment**). The Roblox
-page then shows **Play in DigitBox** on every game, next to **Play** (which opens
-the game on roblox.com), and Misc → Webblox shows **Open private Webblox player**.
+## 6. DigitBox itself
+Nothing to set. The Roblox link in DigitBox's menu, digitbox.dev/roblox and
+Misc → Webblox all go to roblox.digitbox.dev. The old `WEBBLOX_PLAYER_ORIGIN`
+variable on the Pages project is no longer used; you can delete it.
 
 ## Good to know
 - **Workers Paid ($5/month)** is recommended: the free plan's 10 ms CPU limit can cut long sessions off.
 - Open the player in its own tab; it cannot run inside an iframe.
+- Lists, search and game pages only show experiences Roblox rates Minimal or
+  Mild for all ages. Game data is cached for a few minutes, so numbers can lag
+  Roblox slightly.
+- Saved games and "Jump back in" live in each visitor's browser; nothing is
+  stored on the server.
 - To pin a Roblox engine build, add the variable `ENGINE_VERSION` (looks like
   `version-0123456789abcdef`). Without it, the newest build is used.
 - Errors: Worker → **Logs** → **Begin log stream**.

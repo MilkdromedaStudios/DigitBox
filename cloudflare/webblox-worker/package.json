@@ -1,1 +1,1 @@
-{"name":"digitbox-webblox-worker","private":true,"type":"module","scripts":{"deploy":"wrangler deploy","test":"node --test ../../tests/security/webblox-worker.test.mjs"},"devDependencies":{"wrangler":"^4.0.0"}}
+{"name":"digitbox-roblox-worker","private":true,"type":"module","scripts":{"dev":"wrangler dev","deploy":"wrangler deploy","test":"node --test ../../tests/security/webblox-worker.test.mjs"},"devDependencies":{"wrangler":"^4.0.0"}}

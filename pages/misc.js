@@ -175,8 +175,8 @@ export default function MiscPage() {
               <div className="misc-card-top"><span className="misc-card-icon"><Icon name="games" size={25} /></span><span className="misc-card-number">ALPHA</span></div>
               <span className="misc-card-category">ROBLOX · WEB PLAY</span>
               <h3>Webblox</h3>
-              <p>Look up Roblox experiences, test WebAssembly compatibility and try the private self-hosted player when enabled. Experimental: multiplayer is not verified.</p>
-              <a className="misc-card-link" href="/api/webblox/launch" target="_blank" rel="noopener noreferrer">Try experiment<Icon name="external" size={17} /></a>
+              <p>Find popular Roblox experiences, search every game, see live stats, and play right in DigitBox. Experimental: not every game works yet.</p>
+              <a className="misc-card-link" href="https://roblox.digitbox.dev/">Open Roblox on DigitBox<Icon name="external" size={17} /></a>
             </article>
           </div>
         </section>

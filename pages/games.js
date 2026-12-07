@@ -156,7 +156,7 @@ export default function CloudGamesPage() {
             <h1>{query ? "Search results" : chip === "All" ? "Play instantly" : chip === "Saved" ? "Your saved games" : chip + " games"}</h1>
             <p>Choose a title or filter by genre to open a browser game. Games run in an embedded player; saving depends on the game’s own design and whether the browser lets DigitBox access its storage. Autosave is a beta feature and is not available for every title.</p>
             <p className="dg-guide-links">
-              <Link href="/roblox">Explore Roblox experiences</Link> ·{" "}
+              <a href="https://roblox.digitbox.dev/">Explore Roblox experiences</a> ·{" "}
               <Link href="/guides/game-saves">How game saves work</Link> ·{" "}
               <Link href="/guides/browser-game-help">Browser game troubleshooting</Link>
             </p>
