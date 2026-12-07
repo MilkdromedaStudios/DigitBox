@@ -168,6 +168,19 @@ export default function MiscPage() {
           </div>
         </section>
 
+        <section className="misc-section" aria-labelledby="misc-experiments-title">
+          <div className="misc-section-head"><div><span className="hub-kicker">EARLY ACCESS</span><h2 id="misc-experiments-title">Experimental</h2></div><span className="misc-count">01 PROJECT</span></div>
+          <div className="misc-grid">
+            <article className="misc-card misc-card-blue">
+              <div className="misc-card-top"><span className="misc-card-icon"><Icon name="games" size={25} /></span><span className="misc-card-number">ALPHA</span></div>
+              <span className="misc-card-category">ROBLOX · WEB PLAY</span>
+              <h3>Webblox</h3>
+              <p>Look up Roblox experiences, check public servers, open official browser play and test local WASM compatibility. Experimental: gameplay and sign-in happen on Roblox, not DigitBox.</p>
+              <a className="misc-card-link" href="/api/webblox/launch" target="_blank" rel="noopener noreferrer">Try experiment<Icon name="external" size={17} /></a>
+            </article>
+          </div>
+        </section>
+
         <section className="misc-note">
           <span className="misc-note-mark"><Icon name="plus" size={20} /></span>
           <div><h2>More coming soon</h2><p>This is where smaller projects, experiments, and things that don't fit elsewhere will show up.</p></div>
