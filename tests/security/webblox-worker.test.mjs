@@ -58,6 +58,10 @@ test("the worker is only the player: routes and path checks", async () => {
   assert.equal(old.status, 308);
   assert.equal(old.headers.get("location"), "/blox/?placeId=920587237");
   assert.equal((await get("/blox")).headers.get("location"), "/blox/");
+  // The back link is relative; on a domain of its own, /roblox goes home.
+  const back = await get("/roblox");
+  assert.equal(back.status, 302);
+  assert.equal(back.headers.get("location"), "https://digitbox.dev/roblox");
   assert.equal(await (await get("/health")).text(), "ok");
   for (const path of ["/api/home", "/search", "/game/1", "/blox/../worker.js", "/blox/engine/%2e%2e/x", "/blox/other.js", "/blox/engine/a%5cb"]) {
     assert.equal((await get(path)).status, 404, path);
