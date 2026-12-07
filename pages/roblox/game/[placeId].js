@@ -4,7 +4,7 @@ import Icon from "../../../components/Icon";
 import { Artwork, PlayButtons } from "../../../components/RobloxParts";
 import { cachedJson } from "../../../lib/edgeCache";
 import { loadGame, PLACE_ID, RobloxError } from "../../../lib/robloxPlatform.mjs";
-import { gamePageUrl, rememberSavedGame, robloxKey } from "../../../lib/robloxLinks";
+import { artSrc, gamePageUrl, rememberSavedGame, robloxKey } from "../../../lib/robloxLinks";
 import { useLikes } from "../../../lib/useLikes";
 import styles from "../../../styles/Roblox.module.css";
 
@@ -99,7 +99,7 @@ export default function RobloxGamePage({ placeId, game, error }) {
           </div>
           <div className={styles.gameHead}>
             <div className={styles.titleRow}>
-              {game.icon && <img src={game.icon} alt="" width={72} height={72} referrerPolicy="no-referrer" />}
+              {artSrc(game.icon) && <img src={artSrc(game.icon)} alt="" width={72} height={72} />}
               <div>
                 <h1 id="roblox-game-title">{game.title}</h1>
                 {game.creator.name && (

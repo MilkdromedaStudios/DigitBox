@@ -5,6 +5,7 @@
 | `digitbox.dev/roblox` (`pages/roblox/index.js`) | Roblox's popular lists (Top Playing Now, Top Trending, Up-and-Coming, Fun with Friends, Top Revisited), DigitBox's hand-picked list with genre filters and Saved, search across all of Roblox, and a link box |
 | `digitbox.dev/roblox/game/<placeId>` | One experience: live stats (players, visits, favorites, rating, server size, genre, maturity, dates), pictures, description |
 | `/api/roblox/home`, `/api/roblox/search`, `/api/roblox/thumbnails` | Edge routes behind those pages (`lib/robloxPlatform.mjs`), cached with `lib/edgeCache.js` |
+| `/api/roblox/image/<path>` | Every game picture, fetched from `tr.rbxcdn.com` (game-picture paths only) and cached, so pictures show where Roblox's image server is blocked |
 | `/blox/`, `/wisp/` on any site address | The player ([`cloudflare/webblox-worker/worker.js`](../cloudflare/webblox-worker/worker.js)), put in front of Next.js by [`cloudflare/pages-entry.js`](../cloudflare/pages-entry.js) (`npm run pages:build`) |
 
 Every game has **▶ Play** (Roblox's web player,
@@ -19,6 +20,7 @@ player before Next sees them. Built without it, `/blox` shows a fallback page
 
 ## Rules
 
+- The featured experience is the first entry in `data/roblox-experiences.js` (RIVALS).
 - Roblox APIs: fixed hosts, `credentials: "omit"`, `redirect: "manual"`, every
   field validated (IDs, image URLs only on `tr.rbxcdn.com`, numbers, dates).
 - Lists and search show only experiences with `minimumAge` 0 and maturity
