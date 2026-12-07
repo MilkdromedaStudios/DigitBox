@@ -33,6 +33,7 @@
 }
 
 .heroCopy a, .launchForm button { min-height: 44px; }
+.heroActions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .spotlight {
   position: relative;
@@ -115,7 +116,7 @@
 
 .webPlay p { flex: 1; color: var(--muted); line-height: 1.5; }
 .webPlay strong { color: var(--text); font-weight: 720; }
-.webPlay a, .cardAction { display: inline-flex; align-items: center; gap: 5px; font-size: .84rem; font-weight: 700; }
+.webPlay a, .chartsLink { display: inline-flex; align-items: center; gap: 5px; font-size: .84rem; font-weight: 700; }
 .webPlay a { flex: none; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
 
 .catalogHeader {
@@ -133,15 +134,25 @@
   font-weight: 800;
   letter-spacing: -.035em;
   line-height: 1.2;
+  scroll-margin-top: calc(var(--hub-top-h) + 14px);
 }
 
 .catalogHeader p, .launcher p { margin-top: 5px; color: var(--muted); font-size: .9rem; }
+
+.searchForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 415px);
+}
+.searchForm button { min-height: 44px; }
 
 .search {
   display: flex;
   align-items: center;
   gap: 9px;
-  width: min(100%, 330px);
+  flex: 1;
+  min-width: 0;
   padding: 0 12px;
   border: 1px solid var(--hub-line);
   border-radius: 12px;
@@ -162,16 +173,20 @@
 .search:focus-within, .launchForm input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 .search input::placeholder, .launchForm input::placeholder { color: var(--muted); opacity: 1; }
 
-.filters {
+.catalogActions, .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
+}
+.catalogActions {
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 18px;
 }
 
 .filters button { display: inline-flex; align-items: center; gap: 4px; }
-
-.emptyActions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.chartsLink { min-height: 34px; color: var(--text); }
+.status { margin-bottom: 12px; color: var(--muted); font-size: .9rem; }
 
 .grid {
   display: grid;
@@ -190,14 +205,25 @@
   background: var(--surface);
 }
 
-.cardLink { display: block; height: 100%; border-radius: inherit; color: var(--text); }
-.cardLink:hover { color: var(--text); }
-.cardLink:hover .cardAction { text-decoration: underline; text-underline-offset: 3px; }
+.cardLink { display: block; border-radius: 15px 15px 0 0; }
+.cardLink:hover img { filter: brightness(1.08); }
 .cardLink .artwork { border-radius: 15px 15px 0 0; }
 .cardInfo { padding: 12px 14px 14px; overflow-wrap: anywhere; }
 .cardInfo h3 { margin: 0 0 3px; font-size: 1rem; font-weight: 780; line-height: 1.25; }
 .cardInfo p { color: var(--muted); font-size: .82rem; line-height: 1.5; }
-.cardAction { margin-top: 8px; }
+.cardActions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+.cardActions a { min-height: 38px; padding: 0 10px; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+  gap: 7px;
+  margin: 10px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--hub-line);
+}
+.stats dt { color: var(--muted); font-size: .73rem; }
+.stats dd { margin: 0; font-size: .94rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 
 .save {
   position: absolute;
@@ -252,4 +278,8 @@
   .search, .launchForm input { font-size: 1rem; }
   .launchForm { grid-template-columns: 1fr; }
   .launchForm button { justify-self: start; }
+}
+
+@media (max-width: 359px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
 }

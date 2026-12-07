@@ -1,4 +1,5 @@
 import Head from "next/head";
+import Link from "next/link";
 import { useState } from "react";
 import Icon from "../components/Icon";
 
@@ -168,15 +169,16 @@ export default function MiscPage() {
           </div>
         </section>
 
-        <section className="misc-section" aria-labelledby="misc-experiments-title">
-          <div className="misc-section-head"><div><span className="hub-kicker">EARLY ACCESS</span><h2 id="misc-experiments-title">Experimental</h2></div><span className="misc-count">01 PROJECT</span></div>
+        <section className="misc-section" aria-labelledby="misc-games-title">
+          <div className="misc-section-head">
+            <h2 id="misc-games-title">Games</h2>
+          </div>
           <div className="misc-grid">
             <article className="misc-card misc-card-blue">
-              <div className="misc-card-top"><span className="misc-card-icon"><Icon name="games" size={25} /></span><span className="misc-card-number">ALPHA</span></div>
-              <span className="misc-card-category">ROBLOX · WEB PLAY</span>
-              <h3>Webblox</h3>
-              <p>Look up Roblox experiences, test WebAssembly compatibility and try the private self-hosted player when enabled. Experimental: multiplayer is not verified.</p>
-              <a className="misc-card-link" href="/api/webblox/launch" target="_blank" rel="noopener noreferrer">Try experiment<Icon name="external" size={17} /></a>
+              <div className="misc-card-top"><span className="misc-card-icon"><Icon name="games" size={25} /></span></div>
+              <h3>Roblox</h3>
+              <p>Find and save Roblox experiences, then open them on Roblox. Web Play is available on eligible Roblox accounts and devices.</p>
+              <Link className="misc-card-link" href="/roblox">Explore Roblox<Icon name="chevron" size={17} /></Link>
             </article>
           </div>
         </section>
