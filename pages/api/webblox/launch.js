@@ -11,6 +11,8 @@ export default async function handler(req){
   if(!id) return json({error:"Enter a public Roblox game URL or place ID."},400);
   try{
     const data=await getPublicGame(id);
+    // Only the operator-approved, separate DigitBox origin may host the player.
+    data.playerUrl = process.env.WEBBLOX_PLAYER_ORIGIN === 'https://roblox.digitbox.dev' ? 'https://roblox.digitbox.dev/blox/?placeId='+id : null;
     return new Response(JSON.stringify(data),{headers:{...secure,"Content-Type":"application/json; charset=utf-8","Cache-Control":"public, max-age=30, s-maxage=60"}});
   }catch{return json({error:"Game information unavailable."},502)}
 }
