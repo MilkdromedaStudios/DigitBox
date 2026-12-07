@@ -1,0 +1,6 @@
+# Downloaded by scripts/fetch-client.mjs; not ours to commit.
+public/
+# Your own copy of wrangler.toml.example.
+wrangler.toml
+.wrangler/
+node_modules/
