@@ -43,7 +43,7 @@ export default async function handler(request) {
     return new Response(null, { status: 405, headers: { Allow: "GET", "Cache-Control": "no-store" } });
   }
 
-  const thumbnails = await cachedJson("roblox-thumbnails-v1-" + THUMBNAIL_PARAMS.get("universeIds"), 30 * 60 * 1000, loadThumbnails)
+  const thumbnails = await cachedJson("roblox-thumbnails-v2-" + THUMBNAIL_PARAMS.get("universeIds"), 30 * 60 * 1000, loadThumbnails)
     .catch(() => ({}));
   return new Response(JSON.stringify({ thumbnails }), {
     headers: {
