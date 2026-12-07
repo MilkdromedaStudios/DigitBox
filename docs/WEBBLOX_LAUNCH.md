@@ -5,5 +5,5 @@ The existing /api/webblox/lab remains the R2/WASM infrastructure experiment. A f
 
 Run node --test tests/security/roblox-launch.test.mjs and verify the two routes on the Pages preview. Public API endpoints may change; game links remain usable when metadata is unavailable. The launcher is an external handoff, not a claim of self-hosted multiplayer.
 
-## Cloud play (play.digitbox.dev)
-The standalone Worker in `cloudflare/webblox-worker/` serves the Webblox client and a Roblox-only Wisp relay at `/wisp/`. Setup steps are in `cloudflare/webblox-worker/README.md`.
+## Cloud play (roblox.digitbox.dev)
+The private player Worker in `cloudflare/webblox-worker/` serves the Webblox client and a Roblox-only Wisp relay behind Cloudflare Access. Setup steps are in `docs/WEBBLOX_WORKER.md`.

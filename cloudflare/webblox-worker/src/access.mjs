@@ -12,7 +12,7 @@ export async function authorized(req,env){
     const issuer="https://"+env.ACCESS_TEAM;
     if(h.alg!=="RS256"||typeof h.kid!=="string"||p.iss!==issuer||!Array.isArray(p.aud)||!p.aud.includes(env.ACCESS_AUD)||!Number.isFinite(p.exp)||p.exp<=now||!Number.isFinite(p.iat)||p.iat>now+60||(p.nbf!==undefined&&(!Number.isFinite(p.nbf)||p.nbf>now))||typeof p.sub!=="string"||!p.sub)return false;
     if(!cached||cached.issuer!==issuer||cached.until<now||!cached.keys.some(k=>k.kid===h.kid)){
-      const r=await fetch(issuer+"/cdn-cgi/access/certs",{redirect:"error",signal:AbortSignal.timeout(5000)});
+      const r=await fetch(issuer+"/cdn-cgi/access/certs",{redirect:"manual",signal:AbortSignal.timeout(5000)});
       if(!r.ok)return false;
       const data=await r.json();if(!Array.isArray(data.keys))return false;
       cached={issuer,keys:data.keys,until:now+300};

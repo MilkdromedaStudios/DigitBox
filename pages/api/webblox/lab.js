@@ -28,7 +28,7 @@ export default async function handler(req) {
     }
     let upstream = {ok:false};
     try {
-      const response = await fetch("https://clientsettings.roblox.com/v2/client-version/WebClientApp", {redirect:"error", signal:AbortSignal.timeout(5000)});
+      const response = await fetch("https://clientsettings.roblox.com/v2/client-version/WebClientApp", {redirect:"manual", signal:AbortSignal.timeout(5000)});
       if (response.ok) {
         const data = await response.json();
         upstream = {ok:true, version:typeof data.clientVersionUpload === "string" ? data.clientVersionUpload.slice(0,100) : null};

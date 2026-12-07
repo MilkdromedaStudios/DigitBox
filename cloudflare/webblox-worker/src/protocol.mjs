@@ -2,17 +2,13 @@
 // No UDP, IP addresses, arbitrary destinations, or ports other than 443.
 export const WINDOW = 8;
 export const MAX_FRAME = 65536;
-export const MAX_STREAMS = 4;
-export const ALLOWED_HOSTS = new Set([
-  "www.roblox.com","auth.roblox.com","apis.roblox.com","games.roblox.com",
-  "users.roblox.com","accountinformation.roblox.com","presence.roblox.com",
-  "gamejoin.roblox.com","clientsettings.roblox.com","clientsettingscdn.roblox.com",
-  "assetdelivery.roblox.com","thumbnails.roblox.com","economy.roblox.com",
-  "locale.roblox.com","chat.roblox.com","friends.roblox.com",
-  "setup.rbxcdn.com","www.rbxcdn.com"
-]);
+// A browser tab opens one TLS stream per Roblox host it talks to.
+export const MAX_STREAMS = 32;
+// Roblox-owned hosts only: *.roblox.com (APIs) and *.rbxcdn.com (thumbnails
+// and game assets, e.g. tr.rbxcdn.com, c0.rbxcdn.com). Not an open proxy.
+const ALLOWED_HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*(?:roblox\.com|rbxcdn\.com)$/;
 export function allowedHost(host, port, type) {
-  return type === 1 && port === 443 && ALLOWED_HOSTS.has(host);
+  return type === 1 && port === 443 && typeof host === "string" && host.length <= 253 && ALLOWED_HOST.test(host);
 }
 export function parseFrame(input) {
   if (!(input instanceof ArrayBuffer) || input.byteLength < 5 || input.byteLength > MAX_FRAME) return null;

@@ -18,3 +18,7 @@ test("Wisp frame size, little endian, flow credits",()=>{
   assert.equal(parseFrame(new ArrayBuffer(4)),null);assert.equal(parseFrame(new ArrayBuffer(MAX_FRAME+1)),null);
   const c=parseFrame(credit(0).buffer);assert.equal(c.type,3);assert.equal(new DataView(c.payload.buffer,c.payload.byteOffset,4).getUint32(0,true),8);
 });
+test("relay reaches Roblox API and CDN subdomains only",()=>{
+  for(const host of ["ecsv2.roblox.com","tr.rbxcdn.com","c0.rbxcdn.com","x-1.y.qdmux.roblox.com"])assert.equal(allowedHost(host,443,1),true);
+  for(const host of ["roblox.com.evil.com","evilroblox.com","rbxcdn.com.evil.net","-a.roblox.com","a..roblox.com","sitetest1.robloxlabs.com"])assert.equal(allowedHost(host,443,1),false);
+});
