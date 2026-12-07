@@ -4,12 +4,12 @@ compatibility_date = "2026-12-01"
 workers_dev = false
 preview_urls = false
 
-# Add the custom domain play.digitbox.dev only AFTER protecting it with
+# Add the custom domain roblox.digitbox.dev only AFTER protecting it with
 # Cloudflare Access. Replace these example values before deployment.
-routes = [{ pattern = "play.digitbox.dev", custom_domain = true }]
+routes = [{ pattern = "roblox.digitbox.dev", custom_domain = true }]
 
 [vars]
-PLAYER_HOST = "play.digitbox.dev"
+PLAYER_HOST = "roblox.digitbox.dev"
 ACCESS_TEAM = "REPLACE_ME.cloudflareaccess.com"
 ACCESS_AUD = "REPLACE_ME"
 RELEASE = "preview-1"

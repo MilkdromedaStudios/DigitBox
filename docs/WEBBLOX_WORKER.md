@@ -5,7 +5,7 @@ This is a real R2 asset host plus an experimental Wisp v1 TCP relay, not a verif
 ## 1. Prepare Cloudflare
 
 - Use a dedicated **private** R2 bucket named digitbox-webblox-private, or change the binding to an existing bucket only if direct public access is disabled. Do not turn off public access for the existing game bucket if that would break other games.
-- In Zero Trust > Access > Applications, create a self-hosted app for play.digitbox.dev, with an Allow policy for the operator/testers only. Copy its Application Audience (AUD) and team domain (for example myteam.cloudflareaccess.com). Protect every path, including /wisp/. Do not create a bypass policy.
+- In Zero Trust > Access > Applications, create a self-hosted app for roblox.digitbox.dev, with an Allow policy for the operator/testers only. Copy its Application Audience (AUD) and team domain (for example myteam.cloudflareaccess.com). Protect every path, including /wisp/. Do not create a bypass policy.
 - Edit cloudflare/webblox-worker/wrangler.toml: ACCESS_TEAM, ACCESS_AUD, bucket name if necessary, and RELEASE (use a new unique prefix per upload).
 - Disable workers.dev and preview URLs (already configured); keep the relay disabled initially.
 
@@ -30,15 +30,15 @@ npx wrangler login
 npm test
 npm run deploy
 ```
-The custom domain route creates play.digitbox.dev. Verify it is protected by Access; unauthenticated requests must never receive player assets. The Worker independently validates the signed Access JWT and its audience.
+The custom domain route creates roblox.digitbox.dev. Verify it is protected by Access; unauthenticated requests must never receive player assets. The Worker independently validates the signed Access JWT and its audience.
 
-Visit https://play.digitbox.dev/health after authenticating through Access. Missing assets are listed. Visit https://play.digitbox.dev/probe to test direct TLS connections to fixed Roblox hosts. Cloudflare may block raw sockets to Cloudflare-owned IP ranges; HTTPS fetch success is not proof of Wisp support. If probes fail, leave the relay disabled. If they succeed, set ENABLE_RELAY=true and redeploy for a limited test.
+Visit https://roblox.digitbox.dev/health after authenticating through Access. Missing assets are listed. Visit https://roblox.digitbox.dev/probe to test direct TLS connections to fixed Roblox hosts. Cloudflare may block raw sockets to Cloudflare-owned IP ranges; HTTPS fetch success is not proof of Wisp support. If probes fail, leave the relay disabled. If they succeed, set ENABLE_RELAY=true and redeploy for a limited test.
 
 The relay supports only Wisp v1 TCP, no UDP, only enumerated Roblox hosts on port 443, with per-WebSocket limits (4 streams, 32 MiB, 2 minutes). Those conservative bounds may interrupt real gameplay or startup; compatibility with the exact Epoxy version is unverified. Do not relax it into an unrestricted proxy. Probe results and a full live client test are necessary before expanding.
 
 ## 4. Connect Pages
 
-In DigitBox Pages > Settings > Variables and Secrets set WEBBLOX_PLAYER_ORIGIN=https://play.digitbox.dev (production and preview as appropriate). Redeploy Pages. In Misc > Webblox, enter a public place ID; the private player button opens the same DigitBox-owned isolated subdomain at /blox/?placeId=... instead of roblox.com. Official Roblox remains an optional fallback. If the variable is absent the self-hosted button is hidden.
+In DigitBox Pages > Settings > Variables and Secrets set WEBBLOX_PLAYER_ORIGIN=https://roblox.digitbox.dev (production and preview as appropriate). Redeploy Pages. In Misc > Webblox, enter a public place ID; the private player button opens the same DigitBox-owned isolated subdomain at /blox/?placeId=... instead of roblox.com. Official Roblox remains an optional fallback. If the variable is absent the self-hosted button is hidden.
 
 ## What is still blocked
 - No verified upstream build or engine files are staged, and no Cloudflare resources have been provisioned by this PR.
@@ -48,3 +48,6 @@ In DigitBox Pages > Settings > Variables and Secrets set WEBBLOX_PLAYER_ORIGIN=h
 - Cloudflare Access is for tester authorization, not a Roblox login.
 
 References: https://github.com/x8rr/webblox-built ; https://github.com/MercuryWorkshop/wisp-protocol/tree/v1 ; https://developers.cloudflare.com/workers/runtime-apis/tcp-sockets/
+
+## Dashboard single-file setup alternative
+The standalone dashboard Worker uses the existing private DeepForge R2 bucket with binding BUCKET and reads only webblox/preview-1/ (or webblox/<RELEASE>/). Enable Worker-level Cloudflare Access on production and allow selected testers; this version checks ctx.access and does not require ACCESS_TEAM or ACCESS_AUD. Use roblox.digitbox.dev as the custom domain and keep ENABLE_RELAY=false until probes succeed. The modular Wrangler build above uses its own configuration and is a separate deployment option. Do not deploy both to the same custom domain.
