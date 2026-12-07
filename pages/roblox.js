@@ -16,6 +16,28 @@ function experienceUrl(placeId) {
   return `${ROBLOX_ORIGIN}/games/${placeId}`;
 }
 
+// The self-hosted Webblox player on DigitBox's own subdomain.
+function digitboxUrl(playerOrigin, placeId) {
+  return `${playerOrigin}/blox/?placeId=${placeId}`;
+}
+
+const formatCount = (n) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+
+function PlayButtons({ game, playerOrigin }) {
+  return (
+    <div className={styles.cardButtons}>
+      <RobloxLink href={experienceUrl(game.placeId)} className={styles.playButton} aria-label={`Play ${game.title} on Roblox`}>
+        <Icon name="play" size={14} /> Play
+      </RobloxLink>
+      {playerOrigin && (
+        <RobloxLink href={digitboxUrl(playerOrigin, game.placeId)} className={styles.digitboxButton} aria-label={`Play ${game.title} in DigitBox`}>
+          Play in DigitBox
+        </RobloxLink>
+      )}
+    </div>
+  );
+}
+
 function readPlaceId(input) {
   const value = input.trim();
   if (PLACE_ID.test(value)) return value;
@@ -57,20 +79,19 @@ function Artwork({ game, src, featured = false }) {
   );
 }
 
-function ExperienceCard({ game, thumbnail, saved, onSave }) {
+function ExperienceCard({ game, thumbnail, saved, onSave, playerOrigin }) {
+  const detail = game.creator || (Number.isFinite(game.playing) ? `${formatCount(game.playing)} playing` : "");
   return (
     <li className={styles.card}>
       <RobloxLink href={experienceUrl(game.placeId)} className={styles.cardLink}>
         <Artwork game={game} src={thumbnail} />
         <div className={styles.cardInfo}>
           <h3>{game.title}</h3>
-          <p>{game.creator}</p>
-          <p>{game.genre}</p>
-          <span className={styles.cardAction}>
-            Open on Roblox <Icon name="external" size={14} />
-          </span>
+          {detail && <p>{detail}</p>}
+          {game.genre && <p>{game.genre}</p>}
         </div>
       </RobloxLink>
+      <PlayButtons game={game} playerOrigin={playerOrigin} />
       <button
         type="button"
         className={styles.save}
@@ -84,7 +105,7 @@ function ExperienceCard({ game, thumbnail, saved, onSave }) {
   );
 }
 
-function LinkLauncher() {
+function LinkLauncher({ playerOrigin }) {
   const [input, setInput] = useState("");
   const [invalid, setInvalid] = useState(false);
 
@@ -92,7 +113,9 @@ function LinkLauncher() {
     event.preventDefault();
     const placeId = readPlaceId(input);
     setInvalid(!placeId);
-    if (placeId) window.open(experienceUrl(placeId), "_blank", "noopener,noreferrer");
+    if (!placeId) return;
+    const inDigitbox = playerOrigin && event.nativeEvent?.submitter?.value === "digitbox";
+    window.open(inDigitbox ? digitboxUrl(playerOrigin, placeId) : experienceUrl(placeId), "_blank", "noopener,noreferrer");
   }
 
   return (
@@ -119,9 +142,16 @@ function LinkLauncher() {
           spellCheck={false}
           maxLength={512}
         />
-        <button type="submit" className="hub-pill-btn is-primary">
-          Open on Roblox <Icon name="external" size={15} />
-        </button>
+        <div className={styles.launchButtons}>
+          <button type="submit" value="roblox" className="hub-pill-btn is-primary">
+            Play <Icon name="external" size={15} />
+          </button>
+          {playerOrigin && (
+            <button type="submit" value="digitbox" className="hub-pill-btn">
+              Play in DigitBox
+            </button>
+          )}
+        </div>
         {invalid && <p id="roblox-link-error" role="alert">Enter a place ID or a link starting with https://www.roblox.com/games/.</p>}
       </form>
     </section>
@@ -133,6 +163,9 @@ export default function RobloxPage() {
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [thumbnails, setThumbnails] = useState({});
+  const [popular, setPopular] = useState([]);
+  const [popularState, setPopularState] = useState("loading");
+  const [playerOrigin, setPlayerOrigin] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -147,14 +180,30 @@ export default function RobloxPage() {
         // The catalog remains usable with placeholder artwork.
       }
     }
+    async function loadPopular() {
+      try {
+        const response = await fetch("/api/roblox/popular", { signal: controller.signal });
+        const result = response.ok ? await response.json() : null;
+        if (controller.signal.aborted) return;
+        const games = Array.isArray(result?.games) ? result.games : [];
+        setPopular(games.map((game) => ({ ...game, key: `roblox:${game.placeId}`, hue: Number(game.universeId) % 360 })));
+        setPlayerOrigin(typeof result?.playerOrigin === "string" ? result.playerOrigin : null);
+        setPopularState(games.length ? "ready" : "empty");
+      } catch {
+        if (!controller.signal.aborted) setPopularState("empty");
+      }
+    }
     loadThumbnails();
+    loadPopular();
     return () => controller.abort();
   }, []);
 
   const query = search.trim().toLowerCase();
   const words = query ? query.split(/\s+/) : [];
   const robloxSearch = `${ROBLOX_ORIGIN}/discover/?${new URLSearchParams({ Keyword: search.trim() })}`;
-  const experiences = ROBLOX_EXPERIENCES.filter((game) => {
+  // Saved games can come from either list.
+  const savedPool = [...ROBLOX_EXPERIENCES, ...popular.filter((game) => !ROBLOX_EXPERIENCES.some((c) => String(c.placeId) === game.placeId))];
+  const experiences = (filter === "Saved" ? savedPool : ROBLOX_EXPERIENCES).filter((game) => {
     const matchesFilter = filter === "All" || (filter === "Saved" ? likes.includes(game.key) : game.genre === filter);
     const searchable = `${game.title} ${game.creator} ${game.genre} ${game.placeId}`.toLowerCase();
     return matchesFilter && words.every((word) => searchable.includes(word));
@@ -170,7 +219,7 @@ export default function RobloxPage() {
         <section className={styles.hero} aria-labelledby="roblox-title">
           <div className={styles.heroCopy}>
             <h1 id="roblox-title">Roblox</h1>
-            <p>Find your next experience, save your favorites, and open them on Roblox.</p>
+            <p>Find your next experience, save your favorites, and play on Roblox{playerOrigin ? " or right here in DigitBox" : ""}.</p>
             <RobloxLink href={CHARTS_URL} className="hub-pill-btn is-primary">
               Browse Roblox charts <Icon name="external" size={16} />
             </RobloxLink>
@@ -192,6 +241,31 @@ export default function RobloxPage() {
           <p><strong>Play in your browser.</strong> If Web Play is available for your Roblox account and device, choose <strong>Play in browser</strong> on the experience’s Roblox page.</p>
           <RobloxLink href={WEB_PLAY_HELP}>Web Play help <Icon name="external" size={14} /></RobloxLink>
         </div>
+
+        {!query && popularState !== "empty" && (
+          <section className={styles.catalog} aria-labelledby="roblox-popular-title" aria-busy={popularState === "loading"}>
+            <div className={styles.catalogHeader}>
+              <div>
+                <h2 id="roblox-popular-title">Popular right now</h2>
+                <p>{popularState === "loading" ? "Loading the most-played experiences…" : "The most-played experiences on Roblox, updated every 15 minutes."}</p>
+              </div>
+            </div>
+            {popularState === "ready" && (
+              <ul className={styles.grid}>
+                {popular.map((game) => (
+                  <ExperienceCard
+                    key={game.key}
+                    game={game}
+                    thumbnail={game.thumbnail}
+                    saved={likes.includes(game.key)}
+                    onSave={toggleLike}
+                    playerOrigin={playerOrigin}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
         <section className={styles.catalog} aria-labelledby="roblox-catalog-title">
           <div className={styles.catalogHeader}>
@@ -232,9 +306,10 @@ export default function RobloxPage() {
                 <ExperienceCard
                   key={game.key}
                   game={game}
-                  thumbnail={thumbnails[game.universeId]}
+                  thumbnail={game.thumbnail ?? thumbnails[game.universeId]}
                   saved={likes.includes(game.key)}
                   onSave={toggleLike}
+                  playerOrigin={playerOrigin}
                 />
               ))}
             </ul>
@@ -255,7 +330,7 @@ export default function RobloxPage() {
             </div>
           )}
         </section>
-        <LinkLauncher />
+        <LinkLauncher playerOrigin={playerOrigin} />
       </div>
     </>
   );

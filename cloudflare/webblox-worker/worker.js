@@ -20,6 +20,11 @@
 //                 Access login, so only people you allow can open the player.
 //   ENGINE_VERSION  pin a Roblox build, e.g. version-0123456789abcdef
 //
+// Optional R2 bucket binding (Worker > Settings > Bindings > R2 bucket):
+//   CACHE         with this bound, every engine and page file is saved to R2
+//                 the first time anyone loads it, and served from R2 after
+//                 that, so Roblox's CDN is only asked once per file per build.
+//
 // TLS runs inside the player's browser, so this Worker only ever relays
 // encrypted bytes and never sees anyone's Roblox session.
 
@@ -47,6 +52,9 @@ const ENGINE_PATH = /^[A-Za-z0-9_@ .()+-]+(?:\/[A-Za-z0-9_@ .()+-]+)*$/;
 // Where the player page comes from. Pinned so an upstream change cannot
 // silently change your site; update the commit to take a newer version.
 const WEBBLOX = "https://raw.githubusercontent.com/x8rr/webblox-built/2a6ce05ed603c354f0dc6684b082c00ad69ebd6b/webblox";
+// R2 keys for page files include the pinned versions, so an update never
+// serves an old copy.
+const HOST_CACHE_PREFIX = "webblox-cache/host-2a6ce05-epoxy-3.0.1";
 const HOST_FILES = {
   "index.html": `${WEBBLOX}/index.html`,
   "host.js": `${WEBBLOX}/host.js`,
@@ -134,7 +142,7 @@ async function handleBlox(request, env, ctx, pathname) {
   }
   if (relative === "") relative = "index.html";
 
-  if (Object.hasOwn(HOST_FILES, relative)) return serveHostFile(request, relative);
+  if (Object.hasOwn(HOST_FILES, relative)) return serveHostFile(request, env, ctx, relative);
   if (!relative.startsWith("engine/")) return notFound();
 
   const enginePath = relative.slice("engine/".length);
@@ -144,13 +152,16 @@ async function handleBlox(request, env, ctx, pathname) {
   return serveEngine(request, env, ctx, enginePath);
 }
 
-async function serveHostFile(request, name) {
+async function serveHostFile(request, env, ctx, name) {
+  const fromR2 = await r2Response(request, env, `${HOST_CACHE_PREFIX}/${name}`, mimeFor(name));
+  if (fromR2) return fromR2;
   let upstream;
   try {
     upstream = await fetch(HOST_FILES[name], { cf: { cacheEverything: true, cacheTtl: 86400 } });
   } catch {
     upstream = null;
   }
+  if (upstream?.ok && request.method === "GET") saveToR2(env, ctx, `${HOST_CACHE_PREFIX}/${name}`, HOST_FILES[name], mimeFor(name));
   if (!upstream || !upstream.ok) return new Response("Player page unavailable, try again shortly.", { status: 502, headers: isolated({ "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }) });
   return new Response(request.method === "HEAD" ? null : upstream.body, {
     headers: isolated({ "content-type": mimeFor(name), "cache-control": "no-cache" }),
@@ -236,8 +247,14 @@ async function serveEngine(request, env, ctx, enginePath) {
     return json({ engine: version.upload, pinnedAt: new Date().toISOString(), applicationSettings: flags.applicationSettings });
   }
 
-  // Everything else streams from Roblox's CDN. The URL includes the version,
-  // so the edge cache can keep it for a long time.
+  // Everything else: from R2 when it has been saved before, otherwise from
+  // Roblox's CDN (and saved to R2 in the background for next time). The URL
+  // and the R2 key include the version, so neither cache can go stale.
+  const cacheKey = `webblox-cache/engine/${version.upload}/${enginePath}`;
+  const sourceUrl = `${source}/${encodeURI(enginePath)}`;
+  const fromR2 = await r2Response(request, env, cacheKey, mimeFor(enginePath) || "application/octet-stream");
+  if (fromR2) return fromR2;
+
   const upstreamHeaders = new Headers();
   for (const name of ["if-none-match", "if-modified-since"]) {
     const value = request.headers.get(name);
@@ -245,7 +262,7 @@ async function serveEngine(request, env, ctx, enginePath) {
   }
   let upstream;
   try {
-    upstream = await fetch(`${source}/${encodeURI(enginePath)}`, {
+    upstream = await fetch(sourceUrl, {
       method: request.method,
       headers: upstreamHeaders,
       cf: { cacheEverything: true, cacheTtl: 7 * 24 * 3600 },
@@ -260,6 +277,7 @@ async function serveEngine(request, env, ctx, enginePath) {
     return new Response(null, { status: 304, headers });
   }
   if (!upstream.ok) return notFound();
+  if (request.method === "GET") saveToR2(env, ctx, cacheKey, sourceUrl, mimeFor(enginePath) || "application/octet-stream");
 
   const headers = isolated({
     "content-type": mimeFor(enginePath) || upstream.headers.get("content-type") || "application/octet-stream",
@@ -272,6 +290,88 @@ async function serveEngine(request, env, ctx, enginePath) {
     if (value) headers.set(name, value);
   }
   return new Response(request.method === "HEAD" ? null : upstream.body, { status: upstream.status, headers });
+}
+
+// ---------------------------------------------------------------------------
+// Optional R2 file cache (binding: CACHE)
+// ---------------------------------------------------------------------------
+
+const MAX_CACHED_BYTES = 300 * 1024 * 1024;
+// R2 multipart: every part except the last must be the same size (>= 5 MiB).
+const PART_BYTES = 10 * 1024 * 1024;
+
+// A saved copy, or null when there is no bucket or no copy yet.
+async function r2Response(request, env, key, contentType) {
+  if (!env.CACHE) return null;
+  let object;
+  try {
+    object = request.method === "HEAD" ? await env.CACHE.head(key) : await env.CACHE.get(key, { onlyIf: request.headers });
+  } catch {
+    return null; // R2 trouble never breaks the player: fall back to the CDN.
+  }
+  if (!object) return null;
+  const headers = isolated({ "content-type": contentType, "cache-control": "no-cache", etag: object.httpEtag, "x-digitbox-cache": "r2" });
+  // onlyIf matched the browser's copy (If-None-Match): no body needed.
+  if (request.method === "GET" && !("body" in object)) return new Response(null, { status: 304, headers });
+  headers.set("content-length", String(object.size));
+  return new Response(request.method === "HEAD" ? null : object.body, { headers });
+}
+
+// Saves url to R2 under key after the response is sent. It downloads the file
+// a second time (normally from Cloudflare's edge cache) instead of splitting
+// the player's stream, and uploads it in 10 MB parts, so the Worker never
+// holds more than one part in memory, even for the 100 MB engine.
+function saveToR2(env, ctx, key, url, contentType) {
+  if (!env.CACHE || !ctx?.waitUntil) return;
+  ctx.waitUntil((async () => {
+    let upload = null;
+    try {
+      if (await env.CACHE.head(key)) return; // Someone else saved it already.
+      const res = await fetch(url, { cf: { cacheEverything: true, cacheTtl: 7 * 24 * 3600 } });
+      if (!res.ok || !res.body) return;
+      const options = { httpMetadata: { contentType } };
+      const reader = res.body.getReader();
+      const parts = [];
+      let part = new Uint8Array(PART_BYTES);
+      let filled = 0;
+      let total = 0;
+      const sendPart = async () => {
+        upload ??= await env.CACHE.createMultipartUpload(key, options);
+        parts.push(await upload.uploadPart(parts.length + 1, part));
+        part = new Uint8Array(PART_BYTES);
+        filled = 0;
+      };
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > MAX_CACHED_BYTES) {
+          await reader.cancel();
+          throw new Error("too large to cache");
+        }
+        let offset = 0;
+        while (offset < value.byteLength) {
+          const take = Math.min(PART_BYTES - filled, value.byteLength - offset);
+          part.set(value.subarray(offset, offset + take), filled);
+          filled += take;
+          offset += take;
+          if (filled === PART_BYTES) await sendPart();
+        }
+      }
+      if (!upload) {
+        // Small file: one plain upload.
+        await env.CACHE.put(key, part.subarray(0, filled), options);
+        return;
+      }
+      if (filled > 0) parts.push(await upload.uploadPart(parts.length + 1, part.subarray(0, filled)));
+      await upload.complete(parts);
+      upload = null;
+    } catch {
+      // Best effort: nothing half-written is kept, and the next visitor
+      // triggers another try.
+      if (upload) await upload.abort().catch(() => {});
+    }
+  })());
 }
 
 function json(data) {
