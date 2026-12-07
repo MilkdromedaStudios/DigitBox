@@ -1,22 +1,31 @@
-# roblox.digitbox.dev: setup with only the Cloudflare dashboard
+# DigitBox's Roblox player: setup with only the Cloudflare dashboard
 
-No terminal, no Wrangler, no R2 uploads. You paste one file, and it is the
-whole Roblox site: home page with popular games, search, a page for every
-game with its live stats, Saved games, and the player that runs games right
-in DigitBox. digitbox.dev/roblox sends people here.
+No terminal, no Wrangler, no R2 uploads. You paste one file.
 
-## 1. Create the Worker
+Browsing, search and game stats are part of the main site at
+**digitbox.dev/roblox**. This Worker is only the player behind each game's
+**Local** button ("Play in DigitBox (Local)"). It runs at **digitbox.dev/blox/**,
+on the main domain, so it works wherever digitbox.dev works, even on networks
+that block subdomains.
+
+## 1. Create the Worker (skip if you already have `digitbox-roblox`)
 1. Open dash.cloudflare.com, then **Workers & Pages** → **Create** → **Create Worker** (start from "Hello World").
 2. Name it `digitbox-roblox` and click **Deploy**.
 3. Click **Edit code**. Delete everything in the editor, paste the whole contents of
    [`worker.js`](worker.js), and click **Deploy**.
 
-## 2. Put it on roblox.digitbox.dev
-1. In the Worker, open **Settings** → **Domains & Routes** → **Add** → **Custom domain**.
-2. Type `roblox.digitbox.dev` and click **Add domain**. If it says a DNS record
-   already exists, delete the `roblox` record under digitbox.dev → DNS first.
-3. On the same page, turn **workers.dev** and **Preview URLs** off so the
-   Worker is only reachable on your domain.
+## 2. Put it on digitbox.dev/blox
+1. In the Worker, open **Settings** → **Domains & Routes** → **Add** → **Route**.
+2. **Zone:** `digitbox.dev`. **Route:** `digitbox.dev/blox*`. Click **Add route**.
+3. Add a second route the same way: `digitbox.dev/wisp*`.
+4. On the same page, turn **workers.dev** and **Preview URLs** off.
+
+These two routes send only `/blox…` and `/wisp…` to the Worker; every other
+page of digitbox.dev stays on the Pages site. Until they exist, **Local**
+shows a "Local play isn't switched on yet" page with a Play on Roblox button.
+
+The custom domain `roblox.digitbox.dev` can stay or go: the site doesn't link
+to it anymore. (Remove it under **Domains & Routes** if you like.)
 
 ## 3. Save game files in R2 (recommended)
 With this, each engine file is downloaded from Roblox only once and then served
@@ -35,47 +44,33 @@ a whole engine build (~260 MB) many times over. Without the binding the player
 still works; it just fetches from Roblox each time.
 
 ## 4. Lock it to your testers (optional)
+Only for a test period: with Access in front of `digitbox.dev/blox*` and
+`digitbox.dev/wisp*`, only people you allow can use Local play.
 1. Open **Zero Trust** → **Access** → **Applications** → **Add an application** → **Self-hosted**.
-2. Application domain: `roblox.digitbox.dev`. Add a policy: **Allow**, include
-   **Emails**, and list the testers' emails. Save.
-3. Copy the application's **Audience (AUD) tag** (on its Overview page), and your
-   **team domain** (Zero Trust → Settings → Custom Pages, e.g. `myteam.cloudflareaccess.com`).
-4. In the Worker: **Settings** → **Variables and Secrets** → **Add**:
-   - `ACCESS_TEAM` = your team domain
-   - `ACCESS_AUD` = the AUD tag
+2. Add both paths on `digitbox.dev` (`blox` and `wisp`). Add a policy: **Allow**,
+   include **Emails**, and list the testers' emails. Save.
+3. Copy the application's **Audience (AUD) tag** and your **team domain**
+   (e.g. `myteam.cloudflareaccess.com`).
+4. In the Worker: **Settings** → **Variables and Secrets** → add `ACCESS_TEAM`
+   and `ACCESS_AUD`, then **Deploy**.
 
-   Click **Deploy**. From now on only signed-in testers get through. If either
-   value is wrong, everyone gets "sign in through Cloudflare Access first".
-
-Skipping this step leaves the player open to anyone with the link, which is fine
-while you want everyone to test it.
+Skip this to let everyone play.
 
 ## 5. Check it
-- `https://roblox.digitbox.dev/health` shows `ok`.
-- `https://roblox.digitbox.dev/` shows popular games (sign in first if you did step 4).
-- Search for a game, or paste a roblox.com game link into the search box.
-- Click a game: its page shows players, visits, favorites, rating and more.
-  **▶ Play** opens Roblox's own web player in a new tab; **Play in DigitBox
-  (Local)** runs it right on this site. Game cards have the same two as a split
-  button: **▶ Play | Local**.
-- The footer says which Roblox engine build the player uses and whether it is
-  already saved in your R2 bucket.
-- To join, the player asks for a Roblox sign-in. It stays in that browser and is
-  sent only to Roblox, encrypted.
-
-## 6. DigitBox itself
-Nothing to set. The Roblox link in DigitBox's menu, digitbox.dev/roblox and
-Misc → Webblox all go to roblox.digitbox.dev. The old `WEBBLOX_PLAYER_ORIGIN`
-variable on the Pages project is no longer used; you can delete it.
+- `https://digitbox.dev/roblox` shows popular games, search, and a stats page per game.
+- On a game, **▶ Play** opens Roblox's web player in a new tab.
+- **Play in DigitBox (Local)** opens `https://digitbox.dev/blox/?placeId=…`: the
+  player asks for a Roblox sign-in, then joins. **← DigitBox** goes back to /roblox.
 
 ## Good to know
 - **Workers Paid ($5/month)** is recommended: the free plan's 10 ms CPU limit can cut long sessions off.
+- The player keeps a visitor's Roblox sign-in in that browser's storage for
+  digitbox.dev. Since the player now shares the digitbox.dev origin, any script
+  that runs on a digitbox.dev page could in principle read it, and digitbox.dev
+  already loads Google AdSense. A separate domain (like roblox.digitbox.dev)
+  keeps sign-ins apart from the rest of the site; digitbox.dev/blox trades that
+  for not being blocked.
 - Open the player in its own tab; it cannot run inside an iframe.
-- Lists, search and game pages only show experiences Roblox rates Minimal or
-  Mild for all ages. Game data is cached for a few minutes, so numbers can lag
-  Roblox slightly.
-- Saved games and "Jump back in" live in each visitor's browser; nothing is
-  stored on the server.
 - To pin a Roblox engine build, add the variable `ENGINE_VERSION` (looks like
   `version-0123456789abcdef`). Without it, the newest build is used.
 - Errors: Worker → **Logs** → **Begin log stream**.

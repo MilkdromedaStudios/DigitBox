@@ -5,7 +5,12 @@ main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
 preview_urls = false
-routes = [{ pattern = "roblox.digitbox.dev", custom_domain = true }]
+# The player runs on the main domain (not a subdomain, which some networks
+# block). Only these paths go to the Worker; the rest stays on Pages.
+routes = [
+  { pattern = "digitbox.dev/blox*", zone_name = "digitbox.dev" },
+  { pattern = "digitbox.dev/wisp*", zone_name = "digitbox.dev" },
+]
 
 # Saves the player's engine and page files so they download from Roblox
 # only once per build. Optional: the site works without it.

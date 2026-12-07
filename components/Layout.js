@@ -21,7 +21,7 @@ const PRIMARY_LINKS = [
   { href: "/videos", icon: "videos", label: "Videos" },
   { href: "/shorts", icon: "shorts", label: "Shorts" },
   { href: "/games", icon: "games", label: "Games" },
-  { href: "https://roblox.digitbox.dev/", icon: "globe", label: "Roblox" },
+  { href: "/roblox", icon: "globe", label: "Roblox" },
   { href: "/ai", icon: "ai", label: "AI" },
   { href: "/misc", icon: "grid", label: "Misc" },
 ];
