@@ -28,6 +28,11 @@ const nextConfig = {
       { source: "/appgpt", destination: "/", permanent: false },
       { source: "/beta", destination: "/", permanent: false },
       { source: "/beta/:path*", destination: "/", permanent: false },
+      // Roblox lives on its own site, roblox.digitbox.dev (cloudflare/webblox-worker).
+      { source: "/roblox", destination: "https://roblox.digitbox.dev/", permanent: false },
+      { source: "/roblox/:path*", destination: "https://roblox.digitbox.dev/", permanent: false },
+      { source: "/api/webblox/:path*", destination: "https://roblox.digitbox.dev/", permanent: false },
+      { source: "/api/roblox/:path*", destination: "https://roblox.digitbox.dev/", permanent: false },
     ];
   },
 };
