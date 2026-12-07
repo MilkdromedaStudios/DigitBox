@@ -1,21 +1,27 @@
-// play.digitbox.dev: Cloudflare Worker for the Webblox browser client.
+// roblox.digitbox.dev: the whole Webblox player in ONE file.
 //
-// Replaces the Bun server (server.ts + server/blox.ts) from
-// https://github.com/x8rr/webblox-built so the client runs on Cloudflare:
+// Paste this file into the Cloudflare dashboard (Workers & Pages > Create >
+// Worker > Edit code). No Wrangler, no R2 bucket, no uploads: everything is
+// fetched on demand and cached at Cloudflare's edge.
 //
-//   /            -> 308 to /blox/
-//   /blox/       -> host page files (index.html, host.js, host.css, sw.js,
-//                   epoxy.mjs) from Workers Static Assets (public/blox/)
-//   /blox/engine/* -> Roblox's WebClientApp engine, streamed from Roblox's CDN
-//                   (setup.rbxcdn.com) and cached at the Cloudflare edge
-//   /wisp/       -> Wisp v1 relay (WebSocket -> TCP) that ONLY reaches
-//                   Roblox-owned hosts on port 443
+//   /                -> redirects to /blox/
+//   /blox/           -> the Webblox page (index.html, host.js, host.css, sw.js)
+//                       from github.com/x8rr/webblox-built (pinned commit), plus
+//                       epoxy.mjs from @mercuryworkshop/epoxy-transport
+//   /blox/engine/*   -> Roblox's WebClientApp engine, from setup.rbxcdn.com
+//   /wisp/           -> Wisp relay that ONLY reaches *.roblox.com and
+//                       *.rbxcdn.com on port 443 (never an open proxy)
+//   /health          -> "ok"
 //
-// Every /blox/ response is cross-origin isolated (COOP + COEP): the engine
-// uses SharedArrayBuffer and will not start without it.
+// Optional variables (Worker > Settings > Variables and Secrets):
+//   ACCESS_TEAM   your Zero Trust team domain, e.g. myteam.cloudflareaccess.com
+//   ACCESS_AUD    the Access application's Audience (AUD) tag
+//                 With both set, every request must carry a valid Cloudflare
+//                 Access login, so only people you allow can open the player.
+//   ENGINE_VERSION  pin a Roblox build, e.g. version-0123456789abcdef
 //
-// The Wisp relay carries encrypted bytes only. TLS runs in the browser
-// (epoxy), so this Worker never sees the player's Roblox session.
+// TLS runs inside the player's browser, so this Worker only ever relays
+// encrypted bytes and never sees anyone's Roblox session.
 
 import { connect } from "cloudflare:sockets";
 
@@ -25,7 +31,7 @@ import { connect } from "cloudflare:sockets";
 
 // Only Roblox-owned hostnames, only HTTPS. Without this, the relay would be an
 // open proxy anyone could use for anything. Do not widen it.
-const ALLOWED_HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*(?:roblox\.com|rbxcdn\.com|robloxlabs\.com)$/;
+const ALLOWED_HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*(?:roblox\.com|rbxcdn\.com)$/;
 const ALLOWED_PORTS = new Set([443]);
 // Limit on TCP streams one browser tab can hold open through one WebSocket.
 const MAX_STREAMS = 64;
@@ -38,7 +44,16 @@ const FLAGS_URL = "https://clientsettingscdn.roblox.com/v2/settings/application/
 const VERSION_RE = /^version-[0-9a-f]{16}$/;
 // Engine content paths as Roblox's metadata list writes them.
 const ENGINE_PATH = /^[A-Za-z0-9_@ .()+-]+(?:\/[A-Za-z0-9_@ .()+-]+)*$/;
-const HOST_FILES = new Set(["index.html", "host.js", "host.css", "sw.js", "epoxy.mjs"]);
+// Where the player page comes from. Pinned so an upstream change cannot
+// silently change your site; update the commit to take a newer version.
+const WEBBLOX = "https://raw.githubusercontent.com/x8rr/webblox-built/2a6ce05ed603c354f0dc6684b082c00ad69ebd6b/webblox";
+const HOST_FILES = {
+  "index.html": `${WEBBLOX}/index.html`,
+  "host.js": `${WEBBLOX}/host.js`,
+  "host.css": `${WEBBLOX}/host.css`,
+  "sw.js": `${WEBBLOX}/sw.js`,
+  "epoxy.mjs": "https://cdn.jsdelivr.net/npm/@mercuryworkshop/epoxy-transport@3.0.1/dist/index.mjs",
+};
 
 const MIME_TYPES = {
   ".css": "text/css; charset=utf-8",
@@ -48,6 +63,7 @@ const MIME_TYPES = {
   ".mjs": "text/javascript; charset=utf-8",
   ".otf": "font/otf",
   ".png": "image/png",
+  ".txt": "text/plain; charset=utf-8",
   ".ttf": "font/ttf",
   ".wasm": "application/wasm",
 };
@@ -61,8 +77,12 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    if (path === "/wisp" || path.startsWith("/wisp/")) return handleWisp(request, env);
     if (path === "/health") return text("ok");
+    if (!(await accessAllowed(request, env))) {
+      return text("Private player: sign in through Cloudflare Access first.", 403);
+    }
+
+    if (path === "/wisp" || path.startsWith("/wisp/")) return handleWisp(request, env);
     if (path === "/" || path === "/blox") {
       return new Response(null, { status: 308, headers: { location: `/blox/${url.search}` } });
     }
@@ -114,7 +134,7 @@ async function handleBlox(request, env, ctx, pathname) {
   }
   if (relative === "") relative = "index.html";
 
-  if (HOST_FILES.has(relative)) return serveAsset(request, env, relative);
+  if (Object.hasOwn(HOST_FILES, relative)) return serveHostFile(request, relative);
   if (!relative.startsWith("engine/")) return notFound();
 
   const enginePath = relative.slice("engine/".length);
@@ -124,16 +144,54 @@ async function handleBlox(request, env, ctx, pathname) {
   return serveEngine(request, env, ctx, enginePath);
 }
 
-async function serveAsset(request, env, name) {
-  if (!env.ASSETS) return text("Static assets are not configured. See cloudflare/webblox-worker/README.md.", 500);
-  const assetUrl = new URL(`/blox/${name}`, request.url);
-  const asset = await env.ASSETS.fetch(new Request(assetUrl, { method: request.method, headers: request.headers }));
-  if (asset.status === 404) return notFound();
-  const headers = isolated(Object.fromEntries(asset.headers));
-  headers.set("content-type", mimeFor(name) || headers.get("content-type") || "application/octet-stream");
-  // Revalidate every load so a new host.js never pairs with a stale sw.js.
-  headers.set("cache-control", "no-cache");
-  return new Response(asset.body, { status: asset.status, headers });
+async function serveHostFile(request, name) {
+  let upstream;
+  try {
+    upstream = await fetch(HOST_FILES[name], { cf: { cacheEverything: true, cacheTtl: 86400 } });
+  } catch {
+    upstream = null;
+  }
+  if (!upstream || !upstream.ok) return new Response("Player page unavailable, try again shortly.", { status: 502, headers: isolated({ "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }) });
+  return new Response(request.method === "HEAD" ? null : upstream.body, {
+    headers: isolated({ "content-type": mimeFor(name), "cache-control": "no-cache" }),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Optional Cloudflare Access check
+// ---------------------------------------------------------------------------
+
+const b64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(s.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
+let accessKeys = null;
+async function accessAllowed(request, env) {
+  const team = (env.ACCESS_TEAM || "").trim();
+  const aud = (env.ACCESS_AUD || "").trim();
+  if (!team && !aud) return true; // Access not configured: open to everyone.
+  try {
+    if (!/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(team) || !aud) return false;
+    const token = request.headers.get("cf-access-jwt-assertion") || "";
+    const parts = token.split(".");
+    if (parts.length !== 3 || token.length > 12000) return false;
+    const [h, p, sig] = parts;
+    const header = JSON.parse(new TextDecoder().decode(b64(h)));
+    const claims = JSON.parse(new TextDecoder().decode(b64(p)));
+    const now = Date.now() / 1000;
+    const issuer = `https://${team}`;
+    const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+    if (header.alg !== "RS256" || claims.iss !== issuer || !audiences.includes(aud) || !(claims.exp > now)) return false;
+    if (!accessKeys || accessKeys.issuer !== issuer || accessKeys.until < now || !accessKeys.keys.some((k) => k.kid === header.kid)) {
+      const res = await fetch(`${issuer}/cdn-cgi/access/certs`, { redirect: "manual" });
+      if (!res.ok) return false;
+      const { keys } = await res.json();
+      accessKeys = { issuer, keys: Array.isArray(keys) ? keys : [], until: now + 300 };
+    }
+    const jwk = accessKeys.keys.find((k) => k.kid === header.kid && k.kty === "RSA");
+    if (!jwk) return false;
+    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+    return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, b64(sig), new TextEncoder().encode(`${h}.${p}`));
+  } catch {
+    return false;
+  }
 }
 
 // Which engine build to serve. ENGINE_VERSION pins one (recommended for a

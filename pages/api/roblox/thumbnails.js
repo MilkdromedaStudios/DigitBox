@@ -18,7 +18,7 @@ const ARTWORK_URL = /^https:\/\/tr\.rbxcdn\.com\/[A-Za-z0-9-]+\/768\/432\/Image\
 async function loadThumbnails() {
   const response = await fetch(THUMBNAIL_URL, {
     credentials: "omit",
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw new Error("Roblox thumbnails are unavailable");

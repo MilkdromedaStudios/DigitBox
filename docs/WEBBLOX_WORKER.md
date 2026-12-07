@@ -13,12 +13,9 @@ This is a real R2 asset host plus an experimental Wisp v1 TCP relay, not a verif
 
 The Worker serves the same /blox/ paths expected by https://github.com/x8rr/webblox-built. Obtain an authorized, audited copy from upstream independently. Confirm distribution permission for its code and Roblox engine assets before staging. Upstream documentation describes preparing its engine and Epoxy client; this repository does not fetch or distribute them. Review the host's session handling and remove unsupported credential collection before any account test. For a real gameplay session, an approved integration is required; Open Cloud OAuth is not equivalent.
 
-Upload the following layout to the private R2 bucket under the configured release prefix (e.g. preview-1/):
-- index.html, host.js, host.css, sw.js from the reviewed host bundle
-- epoxy.mjs from its built Epoxy dependency
-- engine/ including WasmPlayer.js, WebClient.js, WebClient.wasm (uncompressed), WebClient.metadata.json, PinnedFlags.json, version.json and the full matching version's content.
+To stage a release, run `node scripts/stage-release.mjs <release>` from cloudflare/webblox-worker (after `npx wrangler login`), using a new release name each time, e.g. `preview-2`. It downloads the host page (pinned x8rr/webblox-built commit), epoxy.mjs, and the engine core from setup.rbxcdn.com into staging/<release>/ (gitignored), writes engine/version.json and engine/PinnedFlags.json, and uploads everything with `wrangler r2 object put` under <release>/. A second argument pins an engine build (`version-<16 hex>`). Then set RELEASE in wrangler.toml and redeploy.
 
-Use R2 dashboard upload or S3-compatible tooling (AWS CLI sync with an R2-scoped API token and the account's S3 endpoint); preserve directory names. Do not upload local credentials, environment files, .git, or unrelated files. For each update stage a new immutable release prefix, verify completeness, then change RELEASE and redeploy. No large assets go through Pages' 25 MiB static-file cap.
+Roblox no longer publishes WebClient.metadata.json; the engine's content list is now WebClient.fsindex.txt and its ~2,900 content files are fetched on demand. Any engine/ file not staged in R2 is streamed from the Roblox CDN folder named in the release's engine/version.json (the same fallback as upstream's server/blox.ts), so only the files above need staging. No large assets go through Pages' 25 MiB static-file cap.
 
 ## 3. Deploy
 
@@ -34,7 +31,7 @@ The custom domain route creates roblox.digitbox.dev. Verify it is protected by A
 
 Visit https://roblox.digitbox.dev/health after authenticating through Access. Missing assets are listed. Visit https://roblox.digitbox.dev/probe to test direct TLS connections to fixed Roblox hosts. Cloudflare may block raw sockets to Cloudflare-owned IP ranges; HTTPS fetch success is not proof of Wisp support. If probes fail, leave the relay disabled. If they succeed, set ENABLE_RELAY=true and redeploy for a limited test.
 
-The relay supports only Wisp v1 TCP, no UDP, only enumerated Roblox hosts on port 443, with per-WebSocket limits (4 streams, 32 MiB, 2 minutes). Those conservative bounds may interrupt real gameplay or startup; compatibility with the exact Epoxy version is unverified. Do not relax it into an unrestricted proxy. Probe results and a full live client test are necessary before expanding.
+The relay supports only Wisp v1 TCP, no UDP, only *.roblox.com and *.rbxcdn.com on port 443, with per-WebSocket limits (32 streams, 4 GiB, 4 hours). One WebSocket carries a whole play session, so the limits must outlast a game; a Cloudflare runtime update can still end a connection after about 20 minutes. Tested locally with wrangler dev: TLS to Roblox API and CDN hosts through the relay works, and other hosts, ports and origins are refused. A full in-browser join is not yet verified. Do not relax it into an unrestricted proxy. Probe results and a full live client test are necessary before expanding.
 
 ## 4. Connect Pages
 
@@ -50,4 +47,4 @@ In DigitBox Pages > Settings > Variables and Secrets set WEBBLOX_PLAYER_ORIGIN=h
 References: https://github.com/x8rr/webblox-built ; https://github.com/MercuryWorkshop/wisp-protocol/tree/v1 ; https://developers.cloudflare.com/workers/runtime-apis/tcp-sockets/
 
 ## Dashboard single-file setup alternative
-The standalone dashboard Worker uses the existing private DeepForge R2 bucket with binding BUCKET and reads only webblox/preview-1/ (or webblox/<RELEASE>/). Enable Worker-level Cloudflare Access on production and allow selected testers; this version checks ctx.access and does not require ACCESS_TEAM or ACCESS_AUD. Use roblox.digitbox.dev as the custom domain and keep ENABLE_RELAY=false until probes succeed. The modular Wrangler build above uses its own configuration and is a separate deployment option. Do not deploy both to the same custom domain.
+For setup without a terminal, paste cloudflare/webblox-worker/worker.js into a dashboard Worker and follow cloudflare/webblox-worker/DASHBOARD_SETUP.md. That single file needs no R2 bucket: it fetches the pinned Webblox page and the Roblox engine on demand and caches them at the edge. It runs the same Roblox-only relay, and it checks Cloudflare Access when ACCESS_TEAM and ACCESS_AUD are set. The Wrangler build above is a separate deployment option. Do not deploy both to the same custom domain.
