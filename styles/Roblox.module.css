@@ -197,7 +197,30 @@
 .cardInfo { padding: 12px 14px 14px; overflow-wrap: anywhere; }
 .cardInfo h3 { margin: 0 0 3px; font-size: 1rem; font-weight: 780; line-height: 1.25; }
 .cardInfo p { color: var(--muted); font-size: .82rem; line-height: 1.5; }
-.cardAction { margin-top: 8px; }
+.card { display: flex; flex-direction: column; }
+.cardLink { flex: 1; height: auto; }
+.cardButtons { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 14px; }
+.playButton, .digitboxButton {
+  display: inline-flex;
+  flex: 1 1 auto;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: .82rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.playButton { background: var(--accent); color: #fff; }
+.playButton:hover { color: #fff; filter: brightness(1.1); }
+.digitboxButton { border: 1px solid var(--hub-line); background: var(--hub-soft); color: var(--text); }
+.digitboxButton:hover { color: var(--text); border-color: var(--accent); }
+.playButton:focus-visible, .digitboxButton:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.launchButtons { display: flex; flex-wrap: wrap; gap: 8px; }
+.launchButtons button { min-height: 44px; }
+.catalog + .catalog { margin-top: 34px; }
 
 .save {
   position: absolute;
@@ -249,7 +272,8 @@
 @media (max-width: 420px) {
   .hero { padding: 17px; }
   .cardInfo { padding: 10px; }
+  .cardButtons { padding: 0 10px 10px; }
   .search, .launchForm input { font-size: 1rem; }
   .launchForm { grid-template-columns: 1fr; }
-  .launchForm button { justify-self: start; }
+  .launchButtons { justify-self: start; }
 }
