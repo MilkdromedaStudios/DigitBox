@@ -55,8 +55,9 @@ while you want everyone to test it.
 - `https://roblox.digitbox.dev/` shows popular games (sign in first if you did step 4).
 - Search for a game, or paste a roblox.com game link into the search box.
 - Click a game: its page shows players, visits, favorites, rating and more.
-  **▶ Play in DigitBox** runs it on this site; **Play on Roblox** opens Roblox's
-  own web player.
+  **▶ Play** opens Roblox's own web player in a new tab; **Play in DigitBox
+  (Local)** runs it right on this site. Game cards have the same two as a split
+  button: **▶ Play | Local**.
 - The footer says which Roblox engine build the player uses and whether it is
   already saved in your R2 bucket.
 - To join, the player asks for a Roblox sign-in. It stays in that browser and is
