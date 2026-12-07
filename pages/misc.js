@@ -1,4 +1,5 @@
 import Head from "next/head";
+import Link from "next/link";
 import { useState } from "react";
 import Icon from "../components/Icon";
 
@@ -176,7 +177,7 @@ export default function MiscPage() {
               <span className="misc-card-category">ROBLOX · WEB PLAY</span>
               <h3>Webblox</h3>
               <p>Find popular Roblox experiences, search every game, see live stats, and play right in DigitBox. Experimental: not every game works yet.</p>
-              <a className="misc-card-link" href="https://roblox.digitbox.dev/">Open Roblox on DigitBox<Icon name="external" size={17} /></a>
+              <Link className="misc-card-link" href="/roblox">Open Roblox on DigitBox<Icon name="chevron" size={17} /></Link>
             </article>
           </div>
         </section>

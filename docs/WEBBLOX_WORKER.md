@@ -1,41 +1,38 @@
-# Roblox on DigitBox (roblox.digitbox.dev)
+# Roblox on DigitBox
 
-All of DigitBox's Roblox features live in one Cloudflare Worker:
-[`cloudflare/webblox-worker/worker.js`](../cloudflare/webblox-worker/worker.js).
-digitbox.dev/roblox (and the old /api/roblox and /api/webblox URLs) redirect
-to it.
-
-| Path | What it is |
+| Where | What |
 | --- | --- |
-| `/` | Home: Roblox's Top Playing Now, Top Trending, Up-and-Coming, Fun with Friends and Top Revisited lists |
-| `/search?q=` | Search every Roblox experience (a pasted roblox.com link opens that game) |
-| `/game/<placeId>` | One experience: live stats, pictures, description, Play buttons |
-| `/saved` | Games saved in this browser, and recently played ones |
-| `/api/home`, `/api/search`, `/api/game/<placeId>`, `/api/status` | The JSON behind those pages |
-| `/blox/` | The Webblox player ([x8rr/webblox-built](https://github.com/x8rr/webblox-built), pinned commit) |
-| `/blox/engine/*` | Roblox's WebClientApp engine from setup.rbxcdn.com, saved in R2 when `CACHE` is bound |
-| `/wisp/` | Wisp v1 relay that only reaches `*.roblox.com` and `*.rbxcdn.com` on port 443 |
+| `digitbox.dev/roblox` (`pages/roblox/index.js`) | Roblox's popular lists (Top Playing Now, Top Trending, Up-and-Coming, Fun with Friends, Top Revisited), DigitBox's hand-picked list with genre filters and Saved, search across all of Roblox, and a link box |
+| `digitbox.dev/roblox/game/<placeId>` | One experience: live stats (players, visits, favorites, rating, server size, genre, maturity, dates), pictures, description |
+| `/api/roblox/home`, `/api/roblox/search`, `/api/roblox/thumbnails` | Edge routes behind those pages (`lib/robloxPlatform.mjs`), cached with `lib/edgeCache.js` |
+| `digitbox.dev/blox/`, `digitbox.dev/wisp/` | The player ([`cloudflare/webblox-worker/worker.js`](../cloudflare/webblox-worker/worker.js)) through Worker routes `digitbox.dev/blox*` and `digitbox.dev/wisp*` |
 
-Every game has two Play buttons (a split **▶ Play | Local** button on cards):
-**▶ Play** opens `https://play.roblox.com/games/start?placeId=<id>&renderer=webgpu`
-in a new tab, and **Play in DigitBox (Local)** opens `/blox/?placeId=<id>` on this site.
+Every game has **▶ Play** (Roblox's web player,
+`https://play.roblox.com/games/start?placeId=<id>&renderer=webgpu`, new tab)
+and **Local** / **Play in DigitBox (Local)** (`/blox/?placeId=<id>` on
+digitbox.dev). Nothing links to a subdomain, so it works where only
+digitbox.dev is allowed. Until the Worker routes exist, `/blox` shows a
+fallback page (`pages/blox.js`).
 
-## Rules the Worker keeps
+## Rules
 
-- Roblox APIs are called on fixed hosts, without cookies, refusing redirects;
-  every field is checked before it reaches a page, and pages build the DOM with
-  `textContent` under a `script-src 'self'` CSP.
+- Roblox APIs: fixed hosts, `credentials: "omit"`, `redirect: "manual"`, every
+  field validated (IDs, image URLs only on `tr.rbxcdn.com`, numbers, dates).
 - Lists and search show only experiences with `minimumAge` 0 and maturity
-  Minimal or Mild, never sponsored entries. A game page checks Roblox's age
-  rating and refuses anything else (and refuses when the rating can't be read).
-- The relay never connects anywhere but Roblox on port 443, and only accepts
-  WebSockets from its own origin (plus `ALLOWED_ORIGINS`, if set).
+  Minimal or Mild, never sponsored ones. A game page checks Roblox's age
+  rating and refuses anything else, or when the rating can't be read.
+- The Worker relay only connects to `*.roblox.com` / `*.rbxcdn.com` on port
+  443, and only for WebSockets from its own origin (plus `ALLOWED_ORIGINS`).
+- The player keeps the visitor's Roblox sign-in in browser storage for the
+  origin it runs on (digitbox.dev), which other digitbox.dev pages' scripts
+  (including AdSense) share. A separate player domain isolates it; the main
+  domain avoids subdomain blocks.
 
 ## Deploy
 
-- Dashboard, no terminal: [`DASHBOARD_SETUP.md`](../cloudflare/webblox-worker/DASHBOARD_SETUP.md).
-- Wrangler: `cd cloudflare/webblox-worker && npx wrangler deploy` (uses
-  `wrangler.toml`: Worker `digitbox-roblox`, R2 bucket `digitbox-roblox-cache`
-  as `CACHE`, custom domain roblox.digitbox.dev). `npx wrangler dev` runs it locally.
+- Player, no terminal: [`DASHBOARD_SETUP.md`](../cloudflare/webblox-worker/DASHBOARD_SETUP.md).
+- Player with Wrangler: `cd cloudflare/webblox-worker && npx wrangler deploy`.
+- Everything else ships with the Pages site.
 
-Tests: `node --test tests/security/webblox-worker.test.mjs` (fakes every Roblox API).
+Tests: `tests/security/roblox-platform.test.mjs` and
+`tests/security/webblox-worker.test.mjs` (fake every network call).
