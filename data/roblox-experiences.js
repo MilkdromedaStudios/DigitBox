@@ -1,6 +1,8 @@
 // Public Roblox listings. The place ID opens a game page, while the universe
 // ID identifies the experience's artwork in the Roblox thumbnail API.
+// The first one is the featured experience at the top of /roblox.
 export const ROBLOX_EXPERIENCES = [
+  { placeId: 17625359962, universeId: 6035872082, title: "RIVALS", creator: "Nosniy Games", genre: "Shooter", hue: 12 },
   { placeId: 69184822, universeId: 31970568, title: "Theme Park Tycoon 2", creator: "Den_S", genre: "Simulation", hue: 260 },
   { placeId: 4924922222, universeId: 1686885941, title: "Brookhaven RP", creator: "Brookhaven by Voldex", genre: "Roleplay", hue: 210 },
   { placeId: 920587237, universeId: 383310974, title: "Adopt Me!", creator: "Uplift Games", genre: "Roleplay", hue: 333 },

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Icon from "./Icon";
-import { playLocalUrl, playOnRobloxUrl } from "../lib/robloxLinks";
+import { artSrc, playLocalUrl, playOnRobloxUrl } from "../lib/robloxLinks";
 import styles from "../styles/Roblox.module.css";
 
 // Shared by digitbox.dev/roblox and its game pages.
@@ -24,8 +24,9 @@ export function PlayButtons({ game, large = false }) {
   );
 }
 
-export function Artwork({ game, src, featured = false }) {
+export function Artwork({ game, src: robloxUrl, featured = false }) {
   const [failedSrc, setFailedSrc] = useState(null);
+  const src = artSrc(robloxUrl);
   return (
     <span className={styles.artwork} style={{ "--art-hue": game.hue }} aria-hidden="true">
       <Icon name="games" size={52} />
