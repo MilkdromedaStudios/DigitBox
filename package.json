@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "bash scripts/vercel-build.sh",
+    "pages:build": "npm exec --yes --package=@cloudflare/next-on-pages@1.13.16 --package=vercel@47.0.4 -- next-on-pages --custom-entrypoint=cloudflare/pages-entry.js",
     "start": "next start",
     "lint": "npm run typecheck",
     "test:security": "node --test tests/security/*.test.mjs",

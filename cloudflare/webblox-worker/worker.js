@@ -1,14 +1,14 @@
 // DigitBox's Roblox player ("Local" play) in ONE file.
 //
-// Paste this file into the Cloudflare dashboard (Workers & Pages > Create >
-// Worker > Edit code). No Wrangler, no uploads: everything is fetched on
-// demand and cached at Cloudflare's edge (and in R2, if you bind a bucket).
+// On Cloudflare Pages, cloudflare/pages-entry.js puts this player in front of
+// the Next.js site (npm run pages:build), so /blox and /wisp work on every
+// site address, digitbox.pages.dev included. There it gets its settings as
+// ROBLOX_CACHE, ROBLOX_ENGINE_VERSION, ROBLOX_ACCESS_TEAM and ROBLOX_ACCESS_AUD.
 //
-// Browsing, search and game stats live at digitbox.dev/roblox (the Next.js
-// site). This Worker only plays games. Give it two routes on the digitbox.dev
-// zone, digitbox.dev/blox* and digitbox.dev/wisp*, so the player runs on
-// digitbox.dev itself (see DASHBOARD_SETUP.md). It also works on its own
-// domain, e.g. roblox.digitbox.dev.
+// It can also run as its own Worker: paste this file into the Cloudflare
+// dashboard (Workers & Pages > Create > Worker > Edit code), then add routes
+// such as digitbox.dev/blox* and digitbox.dev/wisp* (see DASHBOARD_SETUP.md).
+// Browsing, search and game stats live at /roblox (the Next.js site).
 //
 //   /                -> redirects to /blox/
 //   /blox/           -> the Webblox page (index.html, host.js, host.css, sw.js)
@@ -101,6 +101,9 @@ export default {
       return new Response(null, { status: 308, headers: { location: `/blox/${url.search}` } });
     }
     if (path === "/") return new Response(null, { status: 308, headers: { location: "/blox/" } });
+    // The back link is relative so it stays on whichever DigitBox address the
+    // player was opened from. On a domain of its own there is no /roblox page.
+    if (path === "/roblox") return Response.redirect("https://digitbox.dev/roblox", 302);
     if (path.startsWith("/blox/")) return handleBlox(request, env, ctx, path);
     return notFound();
   },
@@ -182,7 +185,7 @@ async function serveHostFile(request, env, ctx, name) {
 }
 
 const BACK_LINK =
-  '<a id="digitbox-home" href="https://digitbox.dev/roblox">&larr; DigitBox</a>' +
+  '<a id="digitbox-home" href="/roblox">&larr; DigitBox</a>' +
   "<style>#digitbox-home{position:fixed;top:16px;left:16px;z-index:20;padding:8px 14px;border-radius:999px;" +
   "background:rgba(6,11,26,.72);color:#e5e9ff;font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;" +
   "border:1px solid rgba(138,159,255,.35)}#digitbox-home:hover,#digitbox-home:focus-visible{background:#8b5cf6;color:#fff}" +

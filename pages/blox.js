@@ -6,9 +6,9 @@ import { playOnRobloxUrl } from "../lib/robloxLinks";
 
 const PLACE_ID = /^[1-9]\d{0,19}$/;
 
-// Normally digitbox.dev/blox/ is served by DigitBox's Roblox player Worker
-// (routes digitbox.dev/blox* and digitbox.dev/wisp*). This page only shows up
-// when those routes are not set up yet.
+// Normally /blox/ never reaches Next.js: the Pages build (npm run pages:build,
+// cloudflare/pages-entry.js) hands /blox* and /wisp* to the Roblox player
+// first. This page only shows up on a build without that entry.
 export default function BloxFallback() {
   const { query } = useRouter();
   const placeId = PLACE_ID.test(String(query.placeId ?? "")) ? String(query.placeId) : null;
