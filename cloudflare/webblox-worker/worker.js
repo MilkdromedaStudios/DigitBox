@@ -1083,9 +1083,14 @@ padding-bottom:10px;scroll-snap-type:x proximity;scrollbar-width:thin}
 .card-link{display:flex;flex-direction:column;text-decoration:none;flex:1}
 .card-title{padding:10px 12px 0;font-weight:650;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card-meta{padding:4px 12px 0;color:var(--muted);font-size:13px}
-.card-play{margin:10px 12px 12px;padding:8px;border-radius:999px;text-align:center;text-decoration:none;font-weight:700;font-size:14px;
-background:linear-gradient(120deg,var(--accent),var(--accent2));color:#fff}
-.card-play:hover{filter:brightness(1.1)}
+.card-play{display:flex;margin:10px 12px 12px;border-radius:999px;overflow:hidden;font-weight:700;font-size:14px;line-height:1.2}
+.card-play a,.card-play span{padding:8px 10px;text-align:center;text-decoration:none;color:#fff}
+.card-play .split-roblox{flex:1;background:linear-gradient(120deg,var(--accent),var(--accent2))}
+.card-play .split-local{flex:none;background:var(--soft);border-left:1px solid rgba(255,255,255,.28)}
+.card-play a:hover{filter:brightness(1.15)}
+.skeleton .card-play{background:var(--surface);min-height:35px}
+.btn.local{border-color:rgba(76,201,240,.6);color:#bdeeff}
+.btn.local:hover{background:rgba(76,201,240,.14)}
 .art{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:
 linear-gradient(135deg,hsl(var(--hue,260) 70% 45%),hsl(calc(var(--hue,260) + 50) 70% 30%))}
 .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -1215,8 +1220,14 @@ function appMain() {
     return box;
   }
 
+  // Play in DigitBox (Local): runs the game on this site, in this tab.
   function playLink(game, className, label) {
     return h("a", { class: className, href: playUrl(game.placeId), onclick: () => addTo("recent", game) }, label);
+  }
+
+  // Play: Roblox's own web player, in a new tab.
+  function robloxLink(game, className, label) {
+    return h("a", { class: className, href: robloxUrl(game.placeId), target: "_blank", rel: "noopener noreferrer", onclick: () => addTo("recent", game) }, label);
   }
 
   function card(game) {
@@ -1225,8 +1236,13 @@ function appMain() {
       Number.isSafeInteger(game.rating) ? `${game.rating}% liked` : "",
       !Number.isSafeInteger(game.playing) ? game.genre : "",
     ].filter(Boolean).join(" · ");
-    const play = playLink(game, "card-play", "▶ Play");
-    play.setAttribute("aria-label", `Play ${game.title} in DigitBox`);
+    const roblox = robloxLink(game, "split-roblox", "▶ Play");
+    roblox.setAttribute("aria-label", `Play ${game.title} on Roblox`);
+    roblox.setAttribute("title", "Play on Roblox (opens a new tab)");
+    const local = playLink(game, "split-local", "Local");
+    local.setAttribute("aria-label", `Play ${game.title} in DigitBox (Local)`);
+    local.setAttribute("title", "Play in DigitBox (Local)");
+    const play = h("div", { class: "card-play" }, roblox, local);
     return h(
       "li",
       { class: "card" },
@@ -1245,7 +1261,7 @@ function appMain() {
     return h(
       "ul",
       { class: "grid", "aria-hidden": "true" },
-      Array.from({ length: count }, () => h("li", { class: "card skeleton" }, h("span", { class: "art" }), h("span", { class: "card-title" }, "Loading"), h("span", { class: "card-play" }, " ")))
+      Array.from({ length: count }, () => h("li", { class: "card skeleton" }, h("span", { class: "art" }), h("span", { class: "card-title" }, "Loading"), h("span", { class: "card-play" })))
     );
   }
 
@@ -1288,7 +1304,11 @@ function appMain() {
         h("small", null, "Most played right now"),
         h("h1", null, featured.title),
         h("p", null, [Number.isSafeInteger(featured.playing) ? `${whole.format(featured.playing)} people playing` : "", featured.genre].filter(Boolean).join(" · ")),
-        h("div", { class: "actions" }, playLink(featured, "btn primary", "▶ Play in DigitBox"), h("a", { class: "btn", href: `/game/${featured.placeId}` }, "Stats & details"))
+        h("div", { class: "actions" },
+          robloxLink(featured, "btn primary", "▶ Play"),
+          playLink(featured, "btn local", "Play in DigitBox (Local)"),
+          h("a", { class: "btn", href: `/game/${featured.placeId}` }, "Stats & details")
+        )
       ),
       h("a", { href: `/game/${featured.placeId}`, "aria-label": `${featured.title} details` }, art(featured, featured.thumbnail, true))
     );
@@ -1397,11 +1417,11 @@ function appMain() {
               )
             ),
             h("div", { class: "actions" },
-              playLink({ ...data, thumbnail: data.images[0] }, "btn primary", "▶ Play in DigitBox"),
-              h("a", { class: "btn", href: robloxUrl(data.placeId), target: "_blank", rel: "noopener noreferrer" }, "Play on Roblox ↗"),
+              robloxLink({ ...data, thumbnail: data.images[0] }, "btn primary", "▶ Play"),
+              playLink({ ...data, thumbnail: data.images[0] }, "btn local", "Play in DigitBox (Local)"),
               saveButton
             ),
-            h("p", { class: "note" }, "Play in DigitBox runs the game in this tab. You sign in with your own Roblox account.")
+            h("p", { class: "note" }, "▶ Play opens Roblox's web player in a new tab. Play in DigitBox (Local) runs the game right here; you sign in with your own Roblox account.")
           )
         ),
         section("Stats", "Live from Roblox, refreshed every few minutes", stats),

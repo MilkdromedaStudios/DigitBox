@@ -16,8 +16,9 @@ to it.
 | `/blox/engine/*` | Roblox's WebClientApp engine from setup.rbxcdn.com, saved in R2 when `CACHE` is bound |
 | `/wisp/` | Wisp v1 relay that only reaches `*.roblox.com` and `*.rbxcdn.com` on port 443 |
 
-**Play in DigitBox** opens `/blox/?placeId=<id>` on this site. **Play on
-Roblox** opens `https://play.roblox.com/games/start?placeId=<id>&renderer=webgpu`.
+Every game has two Play buttons (a split **▶ Play | Local** button on cards):
+**▶ Play** opens `https://play.roblox.com/games/start?placeId=<id>&renderer=webgpu`
+in a new tab, and **Play in DigitBox (Local)** opens `/blox/?placeId=<id>` on this site.
 
 ## Rules the Worker keeps
 
