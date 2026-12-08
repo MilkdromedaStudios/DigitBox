@@ -1,0 +1,17 @@
+{
+  "name": "DigitBox",
+  "short_name": "DigitBox",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#11152c",
+  "theme_color": "#11152c",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

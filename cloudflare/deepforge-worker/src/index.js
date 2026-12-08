@@ -1,3 +1,4 @@
+import { MAX_BACKUPS, readBoundedJson, sanitizeBackup, validBackupSlug } from "../../../lib/saveVault.mjs";
 import { accountRole, authRateLimit, bearerToken, getOwnerId, passwordHash, randomHex, readAuthBody, sha256Hex, verifyPassword } from "../../../lib/accountSecurity.js";
 
 function cors(env) {
@@ -86,6 +87,7 @@ async function ensureSchema(env) {
         env.DB.prepare("CREATE TABLE IF NOT EXISTS clan_designs (clan_id TEXT PRIMARY KEY, shape TEXT NOT NULL, pattern TEXT NOT NULL, primary_color TEXT NOT NULL, secondary_color TEXT NOT NULL, symbol TEXT NOT NULL, updated_at INTEGER NOT NULL)"),
         env.DB.prepare("CREATE TABLE IF NOT EXISTS player_cities (user_id TEXT PRIMARY KEY, city_slot INTEGER NOT NULL UNIQUE, created_at INTEGER NOT NULL)"),
         env.DB.prepare("CREATE TABLE IF NOT EXISTS player_presence (user_id TEXT PRIMARY KEY, x REAL NOT NULL, y REAL NOT NULL, company_value INTEGER NOT NULL DEFAULT 0, trophies INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)"),
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS game_backups (user_id TEXT NOT NULL, slug TEXT NOT NULL, data TEXT NOT NULL, revision TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(user_id,slug), FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE)"),
         env.DB.prepare("CREATE TABLE IF NOT EXISTS auth_rate_limits (key TEXT PRIMARY KEY, attempts INTEGER NOT NULL, reset_at INTEGER NOT NULL)"),
         env.DB.prepare(
           "CREATE TABLE IF NOT EXISTS users (" +
@@ -540,12 +542,53 @@ export default {
       await env.DB.batch([
         env.DB.prepare("DELETE FROM auth_sessions WHERE user_id = ?1").bind(authResult.user.id),
         env.DB.prepare("DELETE FROM player_saves WHERE player_id = ?1").bind(authResult.user.id),
+        env.DB.prepare("DELETE FROM game_backups WHERE user_id = ?1").bind(authResult.user.id),
         env.DB.prepare("DELETE FROM player_presence WHERE user_id = ?1").bind(authResult.user.id),
         env.DB.prepare("DELETE FROM player_cities WHERE user_id = ?1").bind(authResult.user.id),
         env.DB.prepare("DELETE FROM clan_join_requests WHERE player_id = ?1").bind(authResult.user.id),
         env.DB.prepare("DELETE FROM users WHERE id = ?1").bind(authResult.user.id),
       ]);
       return json({ ok: true, deleted: true }, 200, env);
+    }
+
+    if (url.pathname === "/v1/game-backups" || url.pathname.startsWith("/v1/game-backups/")) {
+      const auth = await authenticatedD1User(request, env);
+      if (auth.error) return json({error:auth.error},auth.status,env);
+      const id=auth.user.id;
+      if(url.pathname === "/v1/game-backups" && request.method === "GET") {
+        const rows=await env.DB.prepare("SELECT slug, revision, updated_at AS updatedAt FROM game_backups WHERE user_id=?1 ORDER BY updated_at DESC").bind(id).all();
+        return json({backups:rows.results||[]},200,env);
+      }
+      let slug;
+      try{slug=decodeURIComponent(url.pathname.slice("/v1/game-backups/".length));}catch{return json({error:"Invalid game"},400,env);}
+      if(!validBackupSlug(slug))return json({error:"Invalid game"},400,env);
+      if(request.method==="GET"){
+        const row=await env.DB.prepare("SELECT data,revision,updated_at AS updatedAt FROM game_backups WHERE user_id=?1 AND slug=?2").bind(id,slug).first();
+        if(!row)return json({error:"No cloud backup"},404,env);
+        return json({slug,data:JSON.parse(row.data),revision:row.revision,updatedAt:row.updatedAt},200,env);
+      }
+      if(request.method==="PUT"){
+        const body=await readBoundedJson(request);
+        const data=sanitizeBackup(body?.data);
+        if(!data || !(body.revision===null||typeof body.revision==="string"&&/^[a-f0-9-]{36}$/.test(body.revision)))return json({error:"Invalid backup or exceeds 64 KB"},400,env);
+        const revision=crypto.randomUUID(), now=Date.now(), raw=JSON.stringify(data);
+        let result;
+        if(body.revision===null){
+          result=await env.DB.prepare("INSERT INTO game_backups(user_id,slug,data,revision,updated_at) SELECT ?1,?2,?3,?4,?5 WHERE (SELECT COUNT(*) FROM game_backups WHERE user_id=?1) < ?6 ON CONFLICT(user_id,slug) DO NOTHING").bind(id,slug,raw,revision,now,MAX_BACKUPS).run();
+        }else{
+          result=await env.DB.prepare("UPDATE game_backups SET data=?3,revision=?4,updated_at=?5 WHERE user_id=?1 AND slug=?2 AND revision=?6").bind(id,slug,raw,revision,now,body.revision).run();
+        }
+        if(!result.meta?.changes)return json({error:"Backup changed elsewhere or cloud vault is full. Refresh before trying again."},409,env);
+        return json({slug,revision,updatedAt:now},200,env);
+      }
+      if(request.method==="DELETE"){
+        const body=await readBoundedJson(request);
+        if(typeof body?.revision!=="string")return json({error:"Missing revision"},400,env);
+        const result=await env.DB.prepare("DELETE FROM game_backups WHERE user_id=?1 AND slug=?2 AND revision=?3").bind(id,slug,body.revision).run();
+        if(!result.meta?.changes)return json({error:"Backup changed elsewhere; refresh first."},409,env);
+        return json({ok:true},200,env);
+      }
+      return json({error:"Method not allowed"},405,env);
     }
 
     if (url.pathname.startsWith("/v1/save/")) {

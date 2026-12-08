@@ -21,6 +21,7 @@ class DigitBoxDocument extends Document {
         <Head>
           <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
           <link rel="apple-touch-icon" href="/favicon.svg" />
+          <link rel="manifest" href="/manifest.webmanifest" />
           <meta name="theme-color" content="#0b1330" />
           {this.props.serveAds && (
             <script

@@ -438,6 +438,7 @@ export default function GameFrame({ src, title, slug, isExternal = false, credit
           >
             <span aria-hidden="true">💾</span>
             <span className="game-btn-label">Saves</span>
+            {lastSavedAt > 0 && <span className="dbx-backup-badge">Local</span>}
             {canManage && autosaveOn && <span className="save-dot" aria-hidden="true" />}
           </button>
         </div>
@@ -509,6 +510,7 @@ export default function GameFrame({ src, title, slug, isExternal = false, credit
                   hidden
                 />
 
+                <p className="save-note">Keep a separate copy of your progress before clearing this browser. <Link href="/saves">Open Save Vault</Link>.</p>
                 <p className="save-note">
                   Beta — autosave copies the game&apos;s own browser storage. Some games save
                   in a way DigitBox can&apos;t reach yet, and restoring reloads the game.

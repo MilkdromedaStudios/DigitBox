@@ -1,6 +1,8 @@
 // Inline stroke icons for the hub chrome. 24×24 grid, currentColor.
 
 const PATHS = {
+  roblox: <path fill="currentColor" stroke="none" fillRule="evenodd" d="M6 2 22 6 18 22 2 18 6 2ZM10 9l-1 5 5 1 1-5-5-1Z" />,
+  minecraft: <><path d="m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9" /><path d="m7 6 9 5" /></>,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   search: (
     <>

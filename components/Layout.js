@@ -18,16 +18,15 @@ import {
 
 const PRIMARY_LINKS = [
   { href: "/", icon: "home", label: "Home" },
-  { href: "/videos", icon: "videos", label: "Videos" },
-  { href: "/shorts", icon: "shorts", label: "Shorts" },
   { href: "/games", icon: "games", label: "Games" },
-  { href: "/roblox", icon: "globe", label: "Roblox" },
-  { href: "/ai", icon: "ai", label: "AI" },
-  { href: "/misc", icon: "grid", label: "Misc" },
+  { href: "/projects/minecraft", icon: "minecraft", label: "Minecraft" },
+  { href: "/roblox", icon: "roblox", label: "Roblox" },
+  { href: "/misc", icon: "grid", label: "Apps" },
 ];
 
 const YOU_LINKS = [
   { href: "/library", icon: "user", label: "Library", mobileLabel: "You" },
+  { href: "/saves", icon: "cloud", label: "Save Vault" },
   { href: "/library#history", icon: "history", label: "History" },
   { href: "/library#liked", icon: "heart", label: "Saved" },
 ];
@@ -36,7 +35,8 @@ function isActive(pathname, href) {
   const path = href.split("#")[0];
   if (href.includes("#")) return false;
   if (path === "/") return pathname === "/";
-  if (path === "/games") return pathname === "/games" || pathname.startsWith("/projects");
+  if (path === "/projects/minecraft") return pathname.startsWith(path);
+  if (path === "/games") return pathname === "/games" || (pathname.startsWith("/projects") && !pathname.startsWith("/projects/minecraft"));
   return pathname === path || pathname.startsWith(path + "/");
 }
 
@@ -190,7 +190,7 @@ export default function Layout({ children }) {
             name="q"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search videos, games and posts"
+            placeholder="Search games, videos and posts"
             aria-label="Search DigitBox"
             autoComplete="off"
           />
@@ -236,7 +236,10 @@ export default function Layout({ children }) {
         </nav>
 
         <nav className="hub-side-group hub-side-extra" aria-label="More from DigitBox">
-          <div className="hub-side-title">Explore</div>
+          <div className="hub-side-title">Apps &amp; utilities</div>
+          <SideLink href="/videos" icon="videos" label="Videos" pathname={pathname} onClick={closeDrawer} />
+          <SideLink href="/shorts" icon="shorts" label="Shorts" pathname={pathname} onClick={closeDrawer} />
+          <SideLink href="/ai" icon="ai" label="DigitBox AI" pathname={pathname} onClick={closeDrawer} />
           <SideLink href="/browser" icon="globe" label="Browser" pathname={pathname} onClick={closeDrawer} />
           <SideLink href="/guides" icon="posts" label="Guides" pathname={pathname} onClick={closeDrawer} />
           <SideLink href="/posts" icon="posts" label="Community" pathname={pathname} onClick={closeDrawer} />
