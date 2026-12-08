@@ -12,7 +12,7 @@ import { useYouTubeFeed } from "../lib/useYouTube";
 import { YouTubeAttribution } from "../components/YouTubeLogo";
 import { GUIDES } from "../lib/guides";
 
-const CHIPS = ["Recommended", "Videos", "Shorts", "Games"];
+const CHIPS = ["Recommended", "Games", "Videos", "Shorts"];
 const CHANNEL = CHANNELS[0];
 
 // Featured games lead the shelf; the rest keep their index order.
@@ -97,8 +97,8 @@ export default function HomePage() {
   const [chip, setChip] = useState("Recommended");
   const [likes, toggleLike] = useLikes();
   const ownVideos = useVideos();
-  const recommended = useYouTubeFeed("recommended");
-  const ytShorts = useYouTubeFeed("shorts", {}, { enabled: chip === "Recommended" || chip === "Shorts" });
+  const recommended = useYouTubeFeed("recommended", {}, { enabled: chip === "Videos" });
+  const ytShorts = useYouTubeFeed("shorts", {}, { enabled: chip === "Shorts" });
   const popular = useYouTubeFeed("videos", {}, { enabled: chip === "Videos" });
 
   const ownLong = useMemo(() => ownVideos.filter((video) => !video.short), [ownVideos]);
@@ -121,7 +121,7 @@ export default function HomePage() {
   return (
     <>
       <Head>
-        <title>DigitBox — Videos, Shorts &amp; Games</title>
+        <title>DigitBox — Browser Games &amp; Minecraft</title>
         <meta name="description" content="Play browser games, explore an independent Minecraft browser-build directory, and read practical guides to DigitBox game saves and troubleshooting." />
       </Head>
 
@@ -129,10 +129,10 @@ export default function HomePage() {
         {chip === "Recommended" && (
           <section className="hub-home-intro" aria-labelledby="hub-home-title">
             <span className="hub-kicker">AN INDEPENDENT BROWSER GAME HUB</span>
-            <h1 id="hub-home-title">Play, explore, and learn on DigitBox</h1>
-            <p>DigitBox brings together browser games, an independent directory of community Minecraft builds, and video discovery through YouTube. Game listings link to playable projects, while the guides explain how important parts of the site work.</p>
+            <h1 id="hub-home-title">Your next game starts here</h1>
+            <p>Play browser games, explore community Minecraft builds, and keep your progress organized. Your favorite utilities are still available in Apps.</p>
             <p>Our help articles cover details that are easy to miss in an interactive page: which games support local saves, how to troubleshoot keyboard and loading problems, and what to check before choosing a Minecraft browser build.</p>
-            <Link href="/guides">Read the DigitBox guides <Icon name="chevron" size={16} /></Link>
+            <div className="hub-spotlight-actions"><Link href="/games" className="hub-pill-btn is-primary"><Icon name="games" size={18} />Play games</Link><Link href="/projects/minecraft" className="hub-pill-btn"><Icon name="minecraft" size={18} />Minecraft</Link><Link href="/guides/game-saves" className="hub-pill-btn"><Icon name="cloud" size={18} />Save help</Link><Link href="/misc" className="hub-pill-btn">Apps</Link></div>
           </section>
         )}
         <div className="hub-chips" role="tablist" aria-label="Sections">
@@ -152,35 +152,7 @@ export default function HomePage() {
 
         {chip === "Recommended" && (
           <>
-            {waiting ? (
-              <SpotlightSkeleton />
-            ) : (
-              <Spotlight
-                video={feed[0]}
-                kicker={youtubeOn ? "RECOMMENDED" : "NEW ON DIGITBOX"}
-                attribution={<YouTubeAttribution href={feed[0] ? "https://www.youtube.com/watch?v=" + feed[0].id : undefined} label="Watch on" />}
-              />
-            )}
-
-            <Shelf icon="videos" title="Recommended" href="/videos" linkLabel="All videos" action={<YouTubeAttribution />}>
-              {waiting ? (
-                <SkeletonGrid count={8} />
-              ) : (
-                <div className="hub-grid">{feed.slice(1, 9).map((video) => <VideoCard key={video.key} video={video} />)}</div>
-              )}
-            </Shelf>
-
-            {(shorts.length > 0 || ytShorts.loading) && (
-              <Shelf icon="shorts" title="Shorts" href="/shorts" linkLabel="Watch Shorts" action={<YouTubeAttribution label="Shorts from" />}>
-                <div className="hub-row hub-row-shorts">
-                  {shorts.length
-                    ? shorts.slice(0, 12).map((video) => <ShortCard key={video.key} video={video} />)
-                    : Array.from({ length: 6 }, (_, index) => <span key={index} className="short-card skeleton" />)}
-                </div>
-              </Shelf>
-            )}
-
-            <Shelf icon="games" title="Games" href="/games" linkLabel="All games">
+            <Shelf icon="games" title="Featured browser games" href="/games" linkLabel="All games">
               {gamesReady ? <div className="hub-row">{gamesByFeature.map(renderGame)}</div> : <SkeletonGrid count={4} />}
             </Shelf>
 
@@ -203,32 +175,6 @@ export default function HomePage() {
                 ))}
               </div>
             </section>
-
-            {youtubeOn && feed.length > 9 && (
-              <Shelf icon="videos" title="More to watch" href="/videos" linkLabel="All videos" action={<YouTubeAttribution />}>
-                <div className="hub-grid">{feed.slice(9, 21).map((video) => <VideoCard key={video.key} video={video} />)}</div>
-              </Shelf>
-            )}
-
-            {youtubeOn && CHANNEL && (ownLong.length > 0 || ownShorts.length > 0) && (
-              <Shelf
-                icon="user"
-                title={"From " + CHANNEL.name}
-                subtitle="DigitBox's own channel"
-                action={
-                  <>
-                    <YouTubeAttribution href={channelUrl(CHANNEL.id)} label="Channel on" />
-                    <a className="hub-pill-btn is-inverse" href={channelUrl(CHANNEL.id) + "?sub_confirmation=1"} target="_blank" rel="noopener noreferrer">
-                      Subscribe
-                    </a>
-                  </>
-                }
-              >
-                <div className="hub-channel-card">
-                  <div className="hub-row">{uniqueVideos(ownLong, ownShorts).map((video) => <VideoCard key={video.key} video={video} />)}</div>
-                </div>
-              </Shelf>
-            )}
 
             <section className="hub-banner" aria-label="DigitBox Pro">
               <span className="hub-banner-icon"><Icon name="pro" size={28} /></span>
