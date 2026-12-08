@@ -74,15 +74,7 @@ function allSaves() {
 function makeRoomForSaves(needed, keepKey) {
   const others = allSaves().filter((save) => save.key !== keepKey);
   let total = others.reduce((sum, save) => sum + save.size, 0);
-  for (const save of others) {
-    if (total + needed <= MAX_TOTAL_SAVE_CHARS) break;
-    try {
-      window.localStorage.removeItem(save.key);
-    } catch {
-      /* ignore */
-    }
-    total -= save.size;
-  }
+  return total + needed <= MAX_TOTAL_SAVE_CHARS;
 }
 
 /* ------------------------------------------------------------------ *
@@ -123,9 +115,10 @@ function applyOps(slug, ops, onError) {
     onError?.("This game's save is too big to keep, so progress isn't being saved.");
     return;
   }
-  makeRoomForSaves(text.length, saveKey(slug));
+  if (!makeRoomForSaves(text.length, saveKey(slug))) { onError?.("Save storage is full. Export older backups in Save Vault; existing saves were kept."); return; }
   try {
     window.localStorage.setItem(saveKey(slug), text);
+    window.dispatchEvent(new CustomEvent("digitbox:game-save", {detail:{slug}}));
   } catch {
     onError?.("Your browser storage is full, so progress isn't being saved.");
   }
@@ -478,6 +471,8 @@ export default function HubProjectFrame({ project }) {
   const [attempt, setAttempt] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
   const [notice, setNotice] = useState("");
+  const [backupNeeded,setBackupNeeded]=useState(false);
+  useEffect(()=>{const onSave=e=>{if(e.detail?.slug===project.slug)setBackupNeeded(true)};window.addEventListener("digitbox:game-save",onSave);return()=>window.removeEventListener("digitbox:game-save",onSave)},[project.slug]);
 
   const base = useMemo(() => "/api/hub-projects/" + encodeURIComponent(project.slug) + "/html", [project.slug]);
 
@@ -573,6 +568,7 @@ export default function HubProjectFrame({ project }) {
             <span aria-hidden="true">⛶</span>
             <span className="game-btn-label">Full screen</span>
           </button>
+          <Link href="/saves" className="game-btn" aria-label="Save Vault"><span aria-hidden="true">💾</span><span className="game-btn-label">Save Vault</span>{backupNeeded&&<span className="dbx-backup-badge">Backup</span>}</Link>
           <button type="button" className="game-btn" onClick={resetProgress} disabled={html === null} aria-label="Reset progress">
             <span aria-hidden="true">↺</span>
             <span className="game-btn-label">Reset progress</span>
