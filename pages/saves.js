@@ -1,0 +1,11 @@
+import Head from "next/head";
+import Link from "next/link";
+import { useEffect,useState } from "react";
+import Icon from "../components/Icon";
+import { listLocalBackups, exportLocalBackup } from "../lib/localBackups";
+export default function SaveVault(){
+ const [rows,setRows]=useState([]),[notice,setNotice]=useState(""),[ready,setReady]=useState(false);
+ useEffect(()=>{let active=true;const refresh=()=>listLocalBackups().then(items=>{if(active){setRows(items);setReady(true)}});refresh();window.addEventListener("focus",refresh);window.addEventListener("storage",refresh);return()=>{active=false;window.removeEventListener("focus",refresh);window.removeEventListener("storage",refresh)}},[]);
+ async function download(row){try{await exportLocalBackup(row);setNotice("Backup download requested. Keep the file somewhere safe.");}catch{setNotice("Could not read that backup. Open the game and try exporting there.");}}
+ return <><Head><title>Save Vault — DigitBox</title></Head><div className="hub-page dbx-launchpad"><section className="hub-home-intro"><span className="hub-kicker">YOUR PROGRESS</span><h1>Save Vault</h1><p>Manage game backups stored on this device. Download a copy before clearing browser data or switching devices.</p><div className="dbx-actions"><Link href="/games" className="hub-pill-btn is-primary">Find games</Link><Link href="/guides/game-saves" className="hub-pill-btn">Save help</Link></div></section><p className="dbx-notice">Local backups are not cloud sync. Some games cannot be backed up, and legacy saves can include shared browser storage. Keep exports private; only import files you trust.</p><section className="hub-shelf"><div className="hub-shelf-head"><h2><Icon name="cloud"/> On this device</h2><span>{rows.length} backups</span></div><p role="status">{notice}</p><div className="dbx-save-list">{!ready?<p>Checking storage…</p>:!rows.length?<p>No backups found yet. Play a supported game to create one.</p>:rows.map(row=><article className="dbx-save-row" key={row.kind+":"+row.slug}><Icon name="file"/><div><h3>{row.slug}</h3><small>{row.kind==="sandbox"?"Isolated game":"Legacy game"} · {row.savedAt?new Date(row.savedAt).toLocaleString():"Unknown date"}</small></div><button className="hub-pill-btn" onClick={()=>download(row)}><Icon name="download" size={16}/> Export backup</button></article>)}</div></section></div></>;
+}
