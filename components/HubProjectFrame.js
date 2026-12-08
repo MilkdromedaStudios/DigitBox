@@ -17,6 +17,8 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { recordHistory } from "../lib/history";
+import {getCloudAccountId,getCloudAuthToken} from "../lib/account";
+import {getAutoBackup,syncAutoBackup} from "../lib/autoBackup";
 
 export const SAVE_PREFIX = "digitbox_hubsave_v1:";
 const MESSAGE_TYPE = "digitbox:hub-save";
@@ -472,6 +474,21 @@ export default function HubProjectFrame({ project }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [notice, setNotice] = useState("");
   const [backupNeeded,setBackupNeeded]=useState(false);
+  const [cloudState,setCloudState]=useState("");
+  useEffect(()=>{
+    const id=getCloudAccountId(),token=getCloudAuthToken();
+    if(!getAutoBackup(project.slug,id))return;
+    let live=true,busy=false;
+    const tick=async()=>{
+      if(busy||!live)return;busy=true;
+      try{const next=await syncAutoBackup(project.slug,id,token);if(live)setCloudState(next);}
+      catch{if(live)setCloudState("offline");}
+      finally{busy=false;}
+    };
+    tick();
+    const timer=setInterval(tick,60000);
+    return()=>{live=false;clearInterval(timer)};
+  },[project.slug]);
   useEffect(()=>{const onSave=e=>{if(e.detail?.slug===project.slug)setBackupNeeded(true)};window.addEventListener("digitbox:game-save",onSave);return()=>window.removeEventListener("digitbox:game-save",onSave)},[project.slug]);
 
   const base = useMemo(() => "/api/hub-projects/" + encodeURIComponent(project.slug) + "/html", [project.slug]);
@@ -568,7 +585,7 @@ export default function HubProjectFrame({ project }) {
             <span aria-hidden="true">⛶</span>
             <span className="game-btn-label">Full screen</span>
           </button>
-          <Link href="/saves" className="game-btn" aria-label="Save Vault"><span aria-hidden="true">💾</span><span className="game-btn-label">Save Vault</span>{backupNeeded&&<span className="dbx-backup-badge">Backup</span>}</Link>
+          <Link href="/saves" className="game-btn" aria-label="Save Vault"><span aria-hidden="true">💾</span><span className="game-btn-label">Save Vault</span>{cloudState==="synced"?<span className="dbx-backup-badge">Cloud</span>:cloudState==="paused"?<span className="dbx-backup-badge">Check sync</span>:backupNeeded&&<span className="dbx-backup-badge">Backup</span>}</Link>
           <button type="button" className="game-btn" onClick={resetProgress} disabled={html === null} aria-label="Reset progress">
             <span aria-hidden="true">↺</span>
             <span className="game-btn-label">Reset progress</span>
