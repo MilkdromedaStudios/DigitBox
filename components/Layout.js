@@ -26,6 +26,7 @@ const PRIMARY_LINKS = [
 
 const YOU_LINKS = [
   { href: "/library", icon: "user", label: "Library", mobileLabel: "You" },
+  { href: "/saves", icon: "cloud", label: "Save Vault" },
   { href: "/library#history", icon: "history", label: "History" },
   { href: "/library#liked", icon: "heart", label: "Saved" },
 ];
@@ -34,6 +35,7 @@ function isActive(pathname, href) {
   const path = href.split("#")[0];
   if (href.includes("#")) return false;
   if (path === "/") return pathname === "/";
+  if (path === "/projects/minecraft") return pathname.startsWith(path);
   if (path === "/games") return pathname === "/games" || (pathname.startsWith("/projects") && !pathname.startsWith("/projects/minecraft"));
   return pathname === path || pathname.startsWith(path + "/");
 }
@@ -188,7 +190,7 @@ export default function Layout({ children }) {
             name="q"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search videos, games and posts"
+            placeholder="Search games, videos and posts"
             aria-label="Search DigitBox"
             autoComplete="off"
           />
