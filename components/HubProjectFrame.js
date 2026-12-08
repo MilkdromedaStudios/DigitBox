@@ -585,7 +585,7 @@ export default function HubProjectFrame({ project }) {
             <span aria-hidden="true">⛶</span>
             <span className="game-btn-label">Full screen</span>
           </button>
-          <Link href="/saves" className="game-btn" aria-label="Save Vault"><span aria-hidden="true">💾</span><span className="game-btn-label">Save Vault</span>{cloudState==="synced"?<span className="dbx-backup-badge">Cloud</span>:cloudState==="paused"?<span className="dbx-backup-badge">Check sync</span>:backupNeeded&&<span className="dbx-backup-badge">Backup</span>}</Link>
+          <Link href="/saves" className="game-btn" aria-label="Save Vault"><span aria-hidden="true">💾</span><span className="game-btn-label">Save Vault</span>{cloudState==="synced"?<span className="dbx-backup-badge">Backup on</span>:cloudState==="paused"?<span className="dbx-backup-badge">Check sync</span>:backupNeeded&&<span className="dbx-backup-badge">Backup</span>}</Link>
           <button type="button" className="game-btn" onClick={resetProgress} disabled={html === null} aria-label="Reset progress">
             <span aria-hidden="true">↺</span>
             <span className="game-btn-label">Reset progress</span>
