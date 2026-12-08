@@ -122,17 +122,18 @@ export default function MiscPage() {
   return (
     <>
       <Head>
-        <title>Misc — DigitBox</title>
+        <title>Apps — DigitBox</title>
         <meta name="description" content="Side projects, experiments, and other things from DigitBox." />
       </Head>
       <div className="hub-page misc-page">
         <header className="misc-hero">
-          <span className="hub-kicker">OUTSIDE THE HUB</span>
-          <h1>Miscellaneous</h1>
+          <span className="hub-kicker">DIGITBOX / APPS</span>
+          <h1>Apps &amp; utilities</h1>
           <p>Side projects, experiments, and other things I'm building or running. A little bit of everything, all in one place.</p>
           <div className="misc-hero-meta"><span><i /> PROJECTS &amp; EXPERIMENTS</span><span>UPDATED AS THINGS GROW</span></div>
         </header>
 
+        <section className="misc-section" aria-label="Built-in apps"><div className="dbx-quick">{[["ai","DigitBox AI","Hints and coding help","/ai"],["videos","Videos","Walkthroughs and more","/videos"],["shorts","Shorts","Quick videos","/shorts"],["globe","Browser","Browse the web","/browser"],["cloud","Save Vault","Back up progress","/saves"]].map(([icon,title,description,href])=><Link className="dbx-quick-card" href={href} key={href}><span className="dbx-quick-icon"><Icon name={icon}/></span><div><strong>{title}</strong><small>{description}</small></div><Icon name="chevron" size={16}/></Link>)}</div></section>
         <section className="misc-section" aria-labelledby="misc-featured-title">
           <div className="misc-section-head">
             <div>
@@ -173,7 +174,7 @@ export default function MiscPage() {
           <div className="misc-section-head"><div><span className="hub-kicker">EARLY ACCESS</span><h2 id="misc-experiments-title">Experimental</h2></div><span className="misc-count">01 PROJECT</span></div>
           <div className="misc-grid">
             <article className="misc-card misc-card-blue">
-              <div className="misc-card-top"><span className="misc-card-icon"><Icon name="games" size={25} /></span><span className="misc-card-number">ALPHA</span></div>
+              <div className="misc-card-top"><span className="misc-card-icon"><Icon name="roblox" size={25} /></span><span className="misc-card-number">ALPHA</span></div>
               <span className="misc-card-category">ROBLOX · WEB PLAY</span>
               <h3>Webblox</h3>
               <p>Find popular Roblox experiences, search every game, see live stats, and play right in DigitBox. Experimental: not every game works yet.</p>
