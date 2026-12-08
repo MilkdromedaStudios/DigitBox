@@ -8,6 +8,7 @@ import "../styles/minecraft.css";
 import "../styles/ai.css";
 import "../styles/misc.css";
 import "../styles/browser.css";
+import "../styles/launchpad.css";
 import Layout from "../components/Layout";
 import { TabSettingsSync } from "../components/TabSettings";
 import PageTransition from "../components/PageTransition";
@@ -19,6 +20,7 @@ const AD_ELIGIBLE_ROUTES = new Set(["/guides/[guide]"]);
 
 export default function MyApp({ Component, pageProps, router }) {
   const pathname = router?.pathname;
+  useEffect(() => { if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
   useEffect(() => {
     const hasAdScript = Boolean(document.querySelector('script[src*="adsbygoogle.js"]'));
     const routeAllowsAds = AD_ELIGIBLE_ROUTES.has(pathname);
