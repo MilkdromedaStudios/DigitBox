@@ -1,223 +1,56 @@
 import Head from "next/head";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Icon from "../components/Icon";
-import { GameCard, ShortCard, SkeletonGrid, VideoCard } from "../components/Cards";
-import { CHANNELS, byFeature, channelUrl, likeKey, uniqueVideos } from "../lib/catalog";
-import { formatViews, timeAgo } from "../lib/format";
+import { GameCard, SkeletonGrid } from "../components/Cards";
+import { byFeature, likeKey } from "../lib/catalog";
 import { useLikes } from "../lib/useLikes";
 import { useGameCatalog } from "../lib/useHubProjects";
-import { useVideos } from "../lib/useVideos";
-import { useYouTubeFeed } from "../lib/useYouTube";
-import { YouTubeAttribution } from "../components/YouTubeLogo";
+import { readHistory, HISTORY_UPDATED_EVENT } from "../lib/history";
 import { GUIDES } from "../lib/guides";
 
-const CHIPS = ["Recommended", "Games", "Videos", "Shorts"];
-const CHANNEL = CHANNELS[0];
-
-// Featured games lead the shelf; the rest keep their index order.
-
-function Shelf({ icon, title, subtitle, href, linkLabel = "View all", action, children }) {
-  return (
-    <section className="hub-shelf">
-      <div className="hub-shelf-head">
-        <div>
-          <h2><Icon name={icon} />{title}</h2>
-          {subtitle && <p className="hub-shelf-sub">{subtitle}</p>}
-        </div>
-        {(action || href) && (
-          <div className="hub-shelf-actions">
-            {action}
-            {href && (
-              <Link href={href} className="hub-pill-btn">
-                {linkLabel} <Icon name="chevron" size={16} />
-              </Link>
-            )}
-          </div>
-        )}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Spotlight({ video, kicker, attribution }) {
-  if (!video) return null;
-  return (
-    <section className="hub-spotlight" aria-label="Featured video">
-      <div className="hub-spotlight-copy">
-        <span className="hub-kicker">{kicker}</span>
-        <h1>{video.title}</h1>
-        <div className="hub-spotlight-meta">
-          {video.channel}
-          {video.views != null ? " • " + formatViews(video.views) : ""}
-          {video.published ? " • " : ""}
-          <span suppressHydrationWarning>{timeAgo(video.published)}</span>
-        </div>
-        <p>{video.description || "Playing right here on DigitBox."}</p>
-        <div className="hub-spotlight-actions">
-          <Link href={video.href} className="hub-pill-btn is-primary"><Icon name="play" size={18} />Watch now</Link>
-          <Link href="/games" className="hub-pill-btn"><Icon name="games" size={18} />Play games</Link>
-          {attribution}
-        </div>
-      </div>
-      <Link href={video.href} className="hub-spotlight-media" aria-label={"Watch " + video.title}>
-        <img src={video.thumb} alt="" />
-        <span className="hub-spotlight-play"><span><Icon name="play" size={30} /></span></span>
-      </Link>
-    </section>
-  );
-}
-
-function SpotlightSkeleton() {
-  return (
-    <section className="hub-spotlight" aria-hidden="true">
-      <div className="hub-spotlight-copy">
-        <span className="skeleton-line is-short" />
-        <span className="skeleton-line" style={{ height: 34 }} />
-        <span className="skeleton-line" />
-      </div>
-      <span className="hub-spotlight-media skeleton" />
-    </section>
-  );
-}
-
-function MoreButton({ feed, label = "Show more" }) {
-  if (!feed.hasMore) return null;
-  return (
-    <div className="hub-more">
-      <button type="button" className="hub-pill-btn" onClick={feed.loadMore} disabled={feed.loading}>
-        {feed.loading ? "Loading…" : label}
-      </button>
-    </div>
-  );
-}
-
 export default function HomePage() {
-  const [chip, setChip] = useState("Recommended");
   const [likes, toggleLike] = useLikes();
-  const ownVideos = useVideos();
-  const recommended = useYouTubeFeed("recommended", {}, { enabled: chip === "Videos" });
-  const ytShorts = useYouTubeFeed("shorts", {}, { enabled: chip === "Shorts" });
-  const popular = useYouTubeFeed("videos", {}, { enabled: chip === "Videos" });
-
-  const ownLong = useMemo(() => ownVideos.filter((video) => !video.short), [ownVideos]);
-  const ownShorts = useMemo(() => ownVideos.filter((video) => video.short), [ownVideos]);
-  const { games: allGames, ready: gamesReady } = useGameCatalog();
-  const gamesByFeature = useMemo(() => byFeature(allGames), [allGames]);
-
-  // YouTube feeds when the API key is set up and answering; otherwise the
-  // channel's own uploads, so the page is never empty.
-  const youtubeOn = recommended.videos.length > 0;
-  const waiting = recommended.loading && !youtubeOn;
-  const feed = youtubeOn ? recommended.videos : ownLong;
-  const shorts = uniqueVideos(ytShorts.videos, ownShorts);
-  const popularList = popular.videos.length ? popular.videos.filter((video) => !video.short) : popular.loading ? [] : ownLong;
-
-  const renderGame = (game) => (
-    <GameCard key={game.key} game={game} liked={likes.includes(likeKey(game))} onToggleLike={toggleLike} />
-  );
-
-  return (
-    <>
-      <Head>
-        <title>DigitBox — Browser Games &amp; Minecraft</title>
-        <meta name="description" content="Play browser games, explore an independent Minecraft browser-build directory, and read practical guides to DigitBox game saves and troubleshooting." />
-      </Head>
-
-      <div className="hub-page">
-        {chip === "Recommended" && (
-          <section className="hub-home-intro" aria-labelledby="hub-home-title">
-            <span className="hub-kicker">AN INDEPENDENT BROWSER GAME HUB</span>
-            <h1 id="hub-home-title">Your next game starts here</h1>
-            <p>Play browser games, explore community Minecraft builds, and keep your progress organized. Your favorite utilities are still available in Apps.</p>
-            <p>Our help articles cover details that are easy to miss in an interactive page: which games support local saves, how to troubleshoot keyboard and loading problems, and what to check before choosing a Minecraft browser build.</p>
-            <div className="hub-spotlight-actions"><Link href="/games" className="hub-pill-btn is-primary"><Icon name="games" size={18} />Play games</Link><Link href="/projects/minecraft" className="hub-pill-btn"><Icon name="minecraft" size={18} />Minecraft</Link><Link href="/guides/game-saves" className="hub-pill-btn"><Icon name="cloud" size={18} />Save help</Link><Link href="/misc" className="hub-pill-btn">Apps</Link></div>
-          </section>
-        )}
-        <div className="hub-chips" role="tablist" aria-label="Sections">
-          {CHIPS.map((label) => (
-            <button
-              key={label}
-              type="button"
-              role="tab"
-              aria-selected={chip === label}
-              className={"hub-chip" + (chip === label ? " is-active" : "")}
-              onClick={() => setChip(label)}
-            >
-              {label}
-            </button>
-          ))}
+  const [history, setHistory] = useState([]);
+  const [query, setQuery] = useState("");
+  const { games, ready } = useGameCatalog();
+  useEffect(() => {
+    const refresh = () => setHistory(readHistory());
+    refresh();
+    window.addEventListener(HISTORY_UPDATED_EVENT, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(HISTORY_UPDATED_EVENT, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
+  const featured = useMemo(() => byFeature(games).slice(0, 12), [games]);
+  const recent = history.filter(item => item.key.startsWith("game:")).map(item => games.find(game => game.key === item.key)).filter(Boolean).slice(0, 6);
+  const results = games.filter(game => (game.title + " " + game.genre).toLowerCase().includes(query.trim().toLowerCase())).slice(0, 24);
+  const card = game => <GameCard key={game.key} game={game} liked={likes.includes(likeKey(game))} onToggleLike={toggleLike} />;
+  return <>
+    <Head><title>DigitBox — Your gaming universe</title><meta name="description" content="Play browser games, discover community Minecraft builds, and manage your game saves in one place." /></Head>
+    <div className="hub-page dbx-launchpad">
+      <section className="dbx-hero">
+        <div className="dbx-hero-copy">
+          <span className="dbx-eyebrow"><i/> DIGITBOX / PLAY</span>
+          <h1>Your next<br/>adventure awaits.</h1>
+          <p>Discover browser games, launch Minecraft builds, and pick up where you left off.</p>
+          <div className="dbx-actions"><Link href="/games" className="hub-pill-btn is-primary"><Icon name="play" size={19}/> Explore games</Link><Link href="/projects/minecraft" className="hub-pill-btn">Minecraft <Icon name="chevron" size={17}/></Link></div>
         </div>
-
-        {chip === "Recommended" && (
-          <>
-            <Shelf icon="games" title="Featured browser games" href="/games" linkLabel="All games">
-              {gamesReady ? <div className="hub-row">{gamesByFeature.map(renderGame)}</div> : <SkeletonGrid count={4} />}
-            </Shelf>
-
-            <section className="hub-shelf" aria-labelledby="hub-help-heading">
-              <div className="hub-shelf-head">
-                <div>
-                  <h2 id="hub-help-heading"><Icon name="posts" /> Guides and help</h2>
-                  <p className="hub-shelf-sub">Beginner guides to the games on DigitBox, and how DigitBox's features work.</p>
-                </div>
-                <Link href="/guides" className="hub-pill-btn">All guides <Icon name="chevron" size={16} /></Link>
-              </div>
-              <div className="hub-guide-grid">
-                {GUIDES.slice(0, 6).map((guide) => (
-                  <article className="hub-guide-card" key={guide.slug}>
-                    <span className="hub-guide-meta">{guide.readingTime} · Reviewed {guide.updated}</span>
-                    <h3><Link href={"/guides/" + guide.slug}>{guide.title}</Link></h3>
-                    <p>{guide.description}</p>
-                    <Link className="hub-guide-link" href={"/guides/" + guide.slug}>Read guide <Icon name="chevron" size={16} /></Link>
-                  </article>
-                ))}
-              </div>
-            </section>
-
-            <section className="hub-banner" aria-label="DigitBox Pro">
-              <span className="hub-banner-icon"><Icon name="pro" size={28} /></span>
-              <div>
-                <span className="hub-kicker">DIGITBOX PRO</span>
-                <h2>Go Pro for $1.99 a month</h2>
-                <p>Pro unlocks the full Nexus Sidebar on your DigitBox account. Billing runs through Stripe, and you can cancel anytime.</p>
-              </div>
-              <Link href="/profile#digitbox-pro" className="hub-pill-btn is-primary">See DigitBox Pro</Link>
-            </section>
-          </>
-        )}
-
-        {chip === "Videos" && (
-          <Shelf icon="videos" title="Popular" href="/videos" linkLabel="Browse categories" action={<YouTubeAttribution />}>
-            {popular.loading && !popular.videos.length ? (
-              <SkeletonGrid count={12} />
-            ) : (
-              <>
-                <div className="hub-grid">{popularList.map((video) => <VideoCard key={video.key} video={video} />)}</div>
-                <MoreButton feed={popular} />
-              </>
-            )}
-          </Shelf>
-        )}
-
-        {chip === "Shorts" && (
-          <Shelf icon="shorts" title="Shorts" href="/shorts" linkLabel="Watch Shorts" action={<YouTubeAttribution label="Shorts from" />}>
-            {shorts.length > 0 ? (
-              <>
-                <div className="hub-grid hub-grid-shorts">{shorts.map((video) => <ShortCard key={video.key} video={video} />)}</div>
-                <MoreButton feed={ytShorts} />
-              </>
-            ) : ytShorts.loading ? (
-              <SkeletonGrid count={10} shorts />
-            ) : (
-              <div className="hub-empty"><Icon name="shorts" /><h3>No Shorts yet</h3><p>Check back soon.</p></div>
-            )}
-          </Shelf>
-        )}
-
-        {chip === "Games" && (gamesReady ? <div className="hub-grid">{gamesByFeature.map(renderGame)}</div> : <SkeletonGrid count={8} />)}
+        <div className="dbx-hero-art" aria-hidden="true"><div className="dbx-orbit"/><Icon name="games" size={112} strokeWidth={1.2}/><span>PLAY • DISCOVER • REPEAT</span></div>
+      </section>
+      <div className="dbx-quick">
+        {[["minecraft","Minecraft","Explore community builds","/projects/minecraft"],["roblox","Roblox","Discover experiences","/roblox"],["cloud","Save vault","Manage your local backups","/saves"],["grid","Apps","AI, videos and more","/misc"]].map(([icon,title,description,href]) => <Link key={href} href={href} className="dbx-quick-card"><span className="dbx-quick-icon"><Icon name={icon} size={26}/></span><div><strong>{title}</strong><small>{description}</small></div><Icon name="chevron" size={17}/></Link>)}
       </div>
-    </>
-  );
+      {recent.length > 0 && <section className="hub-shelf"><div className="hub-shelf-head"><div><h2><Icon name="history"/> Continue playing</h2><p className="hub-shelf-sub">Recently played on this device</p></div><Link href="/library#history" className="hub-pill-btn">History</Link></div><div className="hub-grid">{recent.map(card)}</div></section>}
+      <section className="hub-shelf"><div className="hub-shelf-head"><div><h2><Icon name="games"/> Discover games</h2><p className="hub-shelf-sub">Find your next favorite.</p></div><Link href="/games" className="hub-pill-btn">All games <Icon name="chevron" size={16}/></Link></div>
+        <label className="dbx-search"><Icon name="search" size={20}/><input type="search" aria-label="Find a game" placeholder="Search titles or genres" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+        {!ready ? <SkeletonGrid count={8}/> : <div className="hub-grid">{(query.trim()?results:featured).map(card)}</div>}
+        {ready && query.trim() && !results.length && <p>No games match that search.</p>}
+      </section>
+      <section className="hub-shelf"><div className="hub-shelf-head"><div><h2><Icon name="posts"/> Player guides</h2><p className="hub-shelf-sub">Get more out of your games.</p></div><Link href="/guides" className="hub-pill-btn">All guides</Link></div><div className="hub-guide-grid">{GUIDES.slice(0,3).map(guide=><article className="hub-guide-card" key={guide.slug}><span className="hub-guide-meta">{guide.readingTime}</span><h3><Link href={"/guides/"+guide.slug}>{guide.title}</Link></h3><p>{guide.description}</p></article>)}</div></section>
+      <section className="hub-banner"><span className="hub-banner-icon"><Icon name="pro" size={28}/></span><div><span className="hub-kicker">DIGITBOX PRO</span><h2>More tools. $1.99/month.</h2><p>Unlock the full Nexus Sidebar and Pro AI access. Cancel anytime.</p></div><Link href="/profile#digitbox-pro" className="hub-pill-btn is-primary">Explore Pro</Link></section>
+    </div>
+  </>;
 }
