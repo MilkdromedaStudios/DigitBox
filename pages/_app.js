@@ -9,6 +9,7 @@ import "../styles/ai.css";
 import "../styles/misc.css";
 import "../styles/browser.css";
 import "../styles/launchpad.css";
+import "../styles/vault.css";
 import Layout from "../components/Layout";
 import { TabSettingsSync } from "../components/TabSettings";
 import PageTransition from "../components/PageTransition";
