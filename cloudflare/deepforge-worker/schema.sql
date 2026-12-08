@@ -56,3 +56,12 @@ CREATE INDEX IF NOT EXISTS idx_clan_members_clan
 
 CREATE INDEX IF NOT EXISTS idx_clan_rank_value
   ON clan_members(company_value DESC);
+
+CREATE TABLE IF NOT EXISTS game_backups (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  slug TEXT NOT NULL,
+  data TEXT NOT NULL,
+  revision TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id, slug)
+);
