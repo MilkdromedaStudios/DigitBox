@@ -315,6 +315,11 @@ async function findOpenStripeSubscription(env, stripeCustomerId) {
   return (result?.data || []).find(subscription => OPEN_SUBSCRIPTION_STATUSES.has(String(subscription?.status || ""))) || null;
 }
 
+export async function getBillingEntitlements(env, userId) {
+  await ensureBillingSchema(env);
+  const [row,promo] = await Promise.all([billingRow(env,userId),promoRow(env,userId)]);
+  return entitlementsFromRow(row,promo);
+}
 async function handleStatus(request, env) {
   const auth = await authenticatedUser(request, env);
   if (auth.error) return json({ error: auth.error }, auth.status, env);

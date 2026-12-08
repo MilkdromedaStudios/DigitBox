@@ -1,3 +1,4 @@
+import { getBillingEntitlements } from "../../../functions/v1/billing/[[path]].js";
 import { MAX_BACKUPS, readBoundedJson, sanitizeBackup, validBackupSlug } from "../../../lib/saveVault.mjs";
 import { accountRole, authRateLimit, bearerToken, getOwnerId, passwordHash, randomHex, readAuthBody, sha256Hex, verifyPassword } from "../../../lib/accountSecurity.js";
 
@@ -557,7 +558,9 @@ export default {
       const id=auth.user.id;
       if(url.pathname === "/v1/game-backups" && request.method === "GET") {
         const rows=await env.DB.prepare("SELECT slug, revision, updated_at AS updatedAt FROM game_backups WHERE user_id=?1 ORDER BY updated_at DESC").bind(id).all();
-        return json({backups:rows.results||[]},200,env);
+        let automatic=false;
+        try { automatic=(await accountRole(env,id)).owner || (await getBillingEntitlements(env,id)).plan==="pro"; } catch { /* manual backups remain available */ }
+        return json({backups:rows.results||[],automatic},200,env);
       }
       let slug;
       try{slug=decodeURIComponent(url.pathname.slice("/v1/game-backups/".length));}catch{return json({error:"Invalid game"},400,env);}
@@ -571,6 +574,11 @@ export default {
         const body=await readBoundedJson(request);
         const data=sanitizeBackup(body?.data);
         if(!data || !(body.revision===null||typeof body.revision==="string"&&/^[a-f0-9-]{36}$/.test(body.revision)))return json({error:"Invalid backup or exceeds 64 KB"},400,env);
+        if(body.automatic===true){
+          const allowed=(await accountRole(env,id)).owner || (await getBillingEntitlements(env,id)).plan==="pro";
+          if(!allowed)return json({error:"Automatic backup requires DigitBox Pro."},403,env);
+          if(!body.revision)return json({error:"Enable automatic backup from the Save Vault first."},400,env);
+        }
         const revision=crypto.randomUUID(), now=Date.now(), raw=JSON.stringify(data);
         let result;
         if(body.revision===null){
