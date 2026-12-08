@@ -73,7 +73,7 @@ function allSaves() {
 // all if the login token ever doesn't fit.)
 function makeRoomForSaves(needed, keepKey) {
   const others = allSaves().filter((save) => save.key !== keepKey);
-  let total = others.reduce((sum, save) => sum + save.size, 0);
+  const total = others.reduce((sum, save) => sum + save.size, 0);
   return total + needed <= MAX_TOTAL_SAVE_CHARS;
 }
 
