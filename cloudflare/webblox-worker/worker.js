@@ -15,6 +15,7 @@
 //                       from github.com/x8rr/webblox-built (pinned commit), plus
 //                       epoxy.mjs from @mercuryworkshop/epoxy-transport
 //   /blox/engine/*   -> Roblox's WebClientApp engine, from setup.rbxcdn.com
+//   /blox/cdn/*      -> Roblox's unchanging game files (*.rbxcdn.com), via R2
 //   /wisp/           -> Wisp relay that ONLY reaches *.roblox.com and
 //                       *.rbxcdn.com on port 443 (never an open proxy)
 //   /health          -> "ok"
@@ -30,6 +31,9 @@
 //   CACHE         with this bound, every engine and page file is saved to R2
 //                 the first time anyone loads it, and served from R2 after
 //                 that, so Roblox's CDN is only asked once per file per build.
+//                 Game files (maps, models, textures, sounds) the player asks
+//                 /blox/cdn/ for are saved the same way, under
+//                 webblox-cache/cdn/.
 //
 // TLS runs inside the player's browser, so this Worker only ever relays
 // encrypted bytes and never sees anyone's Roblox session.
@@ -147,6 +151,7 @@ async function handleBlox(request, env, ctx, pathname) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed", { status: 405, headers: isolated({ allow: "GET, HEAD" }) });
   }
+  if (pathname.startsWith("/blox/cdn/")) return serveCdn(request, env, ctx, pathname);
   let relative;
   try {
     relative = decodeURIComponent(pathname.slice("/blox/".length));
@@ -216,78 +221,43 @@ export const LEAVE_SCRIPT =
 
 // The player's service worker hands every request for Roblox's servers to the
 // page, which fetches it over Wisp, and keeps nothing: each launch downloaded
-// every map, model, texture and sound again. Files on *.rbxcdn.com whose
-// address holds a content hash (or an engine version) never change, so the
-// patched worker keeps those on the device and answers later requests from
-// there. Nothing else is stored: no roblox.com API calls, nothing with a
-// session, no partial or failed answers. Up to SW_CACHE_BUDGET is kept; the
-// oldest files go first. If the pinned sw.js ever stops matching, it is served
-// unchanged.
+// every map, model, texture and sound again, through the relay. Files on
+// *.rbxcdn.com whose address holds a content hash (or an engine version) never
+// change and need no Roblox session, so the patched worker asks /blox/cdn/
+// for those instead (serveCdn: R2, else Roblox's CDN once, then saved to R2).
+// Anything /blox/cdn/ can't answer goes over Wisp as before. The patch also
+// deletes the on-device copies an earlier version kept. If the pinned sw.js
+// ever stops matching, it is served unchanged.
 const SW_RESPOND = "event.respondWith(crossOrigin(request, event.clientId));";
 const SW_CACHE_PATCH = String.raw`
 
-// ---- DigitBox: keep Roblox's unchanging CDN files on this device ----------
-const DBX_CACHE = "digitbox-roblox-cdn-v1";
-const DBX_META = new URL("__digitbox-cdn-cache-meta", SCOPE).href;
-const DBX_BUDGET = 1024 * 1024 * 1024;
-const DBX_MAX_FILE = 128 * 1024 * 1024;
-const DBX_HOST = /^(?:[a-z0-9-]+\.)*rbxcdn\.com$/i;
+// ---- DigitBox: Roblox's unchanging CDN files come from DigitBox's cache ----
+const DBX_HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*rbxcdn\.com$/;
+const DBX_PATH = /^\/[A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*$/;
 const DBX_IMMUTABLE = /(?:^|[\/-])(?:[0-9a-f]{32,64}|version-[0-9a-f]{16})(?=$|[\/.-])/i;
-let dbxQueue = Promise.resolve();
+
+// Copies kept on the device by an earlier version of this patch.
+self.addEventListener("activate", (event) => event.waitUntil(caches.delete("digitbox-roblox-cdn-v1").catch(() => {})));
 
 function dbxCacheable(request) {
   if (request.method !== "GET" || request.headers.has("range")) return false;
   const url = new URL(request.url);
-  return url.protocol === "https:" && !url.port && DBX_HOST.test(url.hostname) && DBX_IMMUTABLE.test(url.pathname);
+  return url.protocol === "https:" && !url.port && !url.search && DBX_HOST.test(url.hostname) &&
+    DBX_PATH.test(url.pathname) && DBX_IMMUTABLE.test(url.pathname);
 }
 
 async function dbxCrossOrigin(event) {
   const { request, clientId } = event;
-  if (!dbxCacheable(request)) return crossOrigin(request, clientId);
-  let cache = null;
-  try {
-    cache = await caches.open(DBX_CACHE);
-    const hit = await cache.match(request.url);
-    if (hit) return reply(200, "OK", [...hit.headers].filter(([name]) => name !== "x-digitbox-size"), await hit.arrayBuffer());
-  } catch {}
-  let result;
-  try {
-    result = await relay(clientId, { url: request.url, method: "GET", headers: [...request.headers], body: null });
-  } catch (error) {
-    return reply(502, "Bad Gateway", [["content-type", "application/json"]], JSON.stringify({ error: String(error?.message || error) }));
+  if (dbxCacheable(request)) {
+    const url = new URL(request.url);
+    try {
+      const cached = await fetch(new URL("cdn/" + url.hostname + url.pathname, SCOPE));
+      if (cached.status === 200) {
+        return reply(200, "OK", [["content-type", cached.headers.get("content-type") || "application/octet-stream"]], await cached.arrayBuffer());
+      }
+    } catch {}
   }
-  const size = result.body ? result.body.byteLength : 0;
-  const cacheControl = (result.headers.find(([name]) => name.toLowerCase() === "cache-control") || [])[1] || "";
-  if (cache && result.status === 200 && size > 0 && size <= DBX_MAX_FILE && !/no-store|private/i.test(cacheControl)) {
-    const headers = new Headers(result.headers.filter(([name]) => name.toLowerCase() !== "set-cookie"));
-    headers.set("x-digitbox-size", String(size));
-    // Copied now: reply() hands result.body to the page.
-    const stored = new Response(result.body.slice(0), { status: 200, headers });
-    event.waitUntil(dbxQueue = dbxQueue.then(() => dbxStore(cache, request.url, stored, size)).catch(() => {}));
-  }
-  return reply(result.status, result.statusText, result.headers, result.body);
-}
-
-// One store at a time, so the running total stays right.
-async function dbxStore(cache, url, response, size) {
-  const metaHit = await cache.match(DBX_META);
-  const meta = metaHit ? await metaHit.json().catch(() => ({ bytes: 0 })) : { bytes: 0 };
-  if (!(await cache.match(url))) {
-    await cache.put(url, response);
-    meta.bytes += size;
-  }
-  if (meta.bytes > DBX_BUDGET) {
-    // Cache keys come back oldest first.
-    for (const key of await cache.keys()) {
-      if (meta.bytes <= DBX_BUDGET * 0.8) break;
-      if (key.url === DBX_META || key.url === url) continue;
-      const old = await cache.match(key);
-      meta.bytes -= Number(old?.headers.get("x-digitbox-size")) || 0;
-      await cache.delete(key);
-    }
-    meta.bytes = Math.max(0, meta.bytes);
-  }
-  await cache.put(DBX_META, new Response(JSON.stringify(meta), { headers: { "content-type": "application/json" } }));
+  return crossOrigin(request, clientId);
 }
 `;
 
@@ -450,6 +420,64 @@ async function serveEngine(request, env, ctx, enginePath) {
 }
 
 // ---------------------------------------------------------------------------
+// /blox/cdn/<host>/<path>: Roblox's unchanging CDN files, kept in R2
+// ---------------------------------------------------------------------------
+
+// Only *.rbxcdn.com, only paths that name a content hash or engine version
+// (those files never change), no query, plain characters only. Anything else
+// is a 404 and the player falls back to fetching it over Wisp.
+const CDN_HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*rbxcdn\.com$/;
+const CDN_PATH = /^\/[A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*$/;
+const CDN_IMMUTABLE = /(?:^|[\/-])(?:[0-9a-f]{32,64}|version-[0-9a-f]{16})(?=$|[\/.-])/i;
+
+async function serveCdn(request, env, ctx, pathname) {
+  // Only the player's own service worker uses this; browsers on other sites
+  // can't hotlink it.
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin") return text("Not available", 403);
+  const rest = pathname.slice("/blox/cdn/".length);
+  const slash = rest.indexOf("/");
+  const host = slash > 0 ? rest.slice(0, slash) : "";
+  const path = slash > 0 ? rest.slice(slash) : "";
+  if (
+    new URL(request.url).search ||
+    !CDN_HOST.test(host) ||
+    !CDN_PATH.test(path) ||
+    path.split("/").some((part) => part === "." || part === "..") ||
+    !CDN_IMMUTABLE.test(path)
+  ) {
+    return notFound();
+  }
+
+  const key = `webblox-cache/cdn/${host}${path}`;
+  const fromR2 = await r2Response(request, env, key, null);
+  if (fromR2) return fromR2;
+
+  const sourceUrl = `https://${host}${path}`;
+  let upstream;
+  try {
+    upstream = await fetch(sourceUrl, {
+      method: request.method,
+      redirect: "manual",
+      cf: { cacheEverything: true, cacheTtl: 30 * 24 * 3600 },
+    });
+  } catch {
+    upstream = null;
+  }
+  // Not a plain public file (signed, missing, moved): the player asks Roblox
+  // itself, over Wisp.
+  if (!upstream || upstream.status !== 200) {
+    return new Response("Not cached", { status: 502, headers: isolated({ "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }) });
+  }
+  const contentType = upstream.headers.get("content-type") || "application/octet-stream";
+  if (request.method === "GET") saveToR2(env, ctx, key, sourceUrl, contentType);
+  const headers = isolated({ "content-type": contentType, "cache-control": "no-cache" });
+  const etag = upstream.headers.get("etag");
+  if (etag) headers.set("etag", etag);
+  return new Response(request.method === "HEAD" ? null : upstream.body, { status: 200, headers });
+}
+
+// ---------------------------------------------------------------------------
 // Optional R2 file cache (binding: CACHE)
 // ---------------------------------------------------------------------------
 
@@ -467,7 +495,8 @@ async function r2Response(request, env, key, contentType) {
     return null; // R2 trouble never breaks the player: fall back to the CDN.
   }
   if (!object) return null;
-  const headers = isolated({ "content-type": contentType, "cache-control": "no-cache", etag: object.httpEtag, "x-digitbox-cache": "r2" });
+  const type = contentType || object.httpMetadata?.contentType || "application/octet-stream";
+  const headers = isolated({ "content-type": type, "cache-control": "no-cache", etag: object.httpEtag, "x-digitbox-cache": "r2" });
   // onlyIf matched the browser's copy (If-None-Match): no body needed.
   if (request.method === "GET" && !("body" in object)) return new Response(null, { status: 304, headers });
   headers.set("content-length", String(object.size));

@@ -126,88 +126,126 @@ async function crossOrigin(request, clientId) { self.passedThrough.push(request.
 function reply(status, statusText, headers, body) { return new Response(body, { status, statusText, headers }); }
 async function relay(clientId, message) { return self.relayAnswer(message); }`;
 
-function fakeCacheStorage() {
-  const stores = new Map();
-  return {
-    stores,
-    async open(name) {
-      if (!stores.has(name)) {
-        const entries = new Map();
-        stores.set(name, {
-          entries,
-          async match(key) { const hit = entries.get(typeof key === "string" ? key : key.url); return hit ? hit.clone() : undefined; },
-          async put(key, response) { entries.delete(key); entries.set(key, response.clone()); },
-          async delete(key) { return entries.delete(typeof key === "string" ? key : key.url); },
-          async keys() { return [...entries.keys()].map((url) => ({ url })); },
-        });
-      }
-      return stores.get(name);
-    },
-  };
-}
-
-test("the player's service worker keeps only unchanging Roblox CDN files", async () => {
+test("the player's service worker gets unchanging Roblox CDN files from /blox/cdn/", async () => {
   assert.equal(patchServiceWorker("self.addEventListener('fetch', () => {});"), "self.addEventListener('fetch', () => {});");
   const patched = patchServiceWorker(FAKE_SW);
   assert.match(patched, /event\.respondWith\(dbxCrossOrigin\(event\)\);/);
 
-  let onFetch;
-  const relayed = [];
+  const listeners = {};
+  const asked = [];
+  const deleted = [];
   const sw = {
     location: { origin: "https://roblox.digitbox.dev" },
     passedThrough: [],
-    addEventListener: (type, fn) => { if (type === "fetch") onFetch = fn; },
-    relayAnswer: (message) => {
-      relayed.push(message.url);
-      const status = message.url.includes("missing") ? 404 : 200;
-      const headers = [["content-type", "application/octet-stream"]];
-      if (message.url.includes("private")) headers.push(["cache-control", "private"]);
-      return { status, statusText: "", headers, body: new TextEncoder().encode("bytes of " + message.url).buffer };
-    },
+    addEventListener: (type, fn) => { listeners[type] = fn; },
   };
-  const caches = fakeCacheStorage();
-  new Function("self", "caches", patched)(sw, caches);
+  const cacheStorage = { delete: async (name) => { deleted.push(name); return true; } };
+  const swFetch = async (url) => {
+    asked.push(String(url));
+    return String(url).includes("missing") ? new NodeResponse("Not cached", { status: 502 }) : new NodeResponse("bytes", { headers: { "content-type": "image/png" } });
+  };
+  new Function("self", "caches", "fetch", patched)(sw, cacheStorage, swFetch);
 
-  const pending = [];
-  async function request(url, init) {
+  // The on-device copies an earlier version kept are deleted.
+  const waits = [];
+  listeners.activate({ waitUntil: (p) => waits.push(p) });
+  await Promise.all(waits);
+  assert.deepEqual(deleted, ["digitbox-roblox-cdn-v1"]);
+
+  const request = async (url, init) => {
     let answer;
-    onFetch({ request: new Request(url, init), clientId: "page", respondWith: (p) => { answer = p; }, waitUntil: (p) => pending.push(p) });
-    const response = await answer;
-    await Promise.all(pending);
-    return response;
-  }
-
+    listeners.fetch({ request: new Request(url, init), clientId: "page", respondWith: (p) => { answer = p; } });
+    return answer;
+  };
   const asset = "https://c3.rbxcdn.com/0123456789abcdef0123456789abcdef";
-  const first = await request(asset);
-  assert.equal(await first.text(), "bytes of " + asset);
-  const second = await request(asset);
-  assert.equal(second.status, 200);
-  assert.equal(await second.text(), "bytes of " + asset);
-  assert.equal(second.headers.get("x-digitbox-size"), null);
-  assert.deepEqual(relayed, [asset], "a kept file is not fetched again");
+  const hit = await request(asset);
+  assert.equal(await hit.text(), "bytes");
+  assert.equal(hit.headers.get("content-type"), "image/png");
+  assert.deepEqual(asked, ["https://roblox.digitbox.dev/blox/cdn/c3.rbxcdn.com/0123456789abcdef0123456789abcdef"]);
+  assert.deepEqual(sw.passedThrough, []);
 
-  // Never kept: failures and private answers (fetched every time), and files
-  // without a hash, ranges and anything off *.rbxcdn.com (left to the
-  // original handler).
-  for (const url of [
-    "https://c3.rbxcdn.com/missing/0123456789abcdef0123456789abcdef",
-    "https://c3.rbxcdn.com/private/0123456789abcdef0123456789abcdef",
+  // /blox/cdn/ can't answer: over Wisp as before.
+  await request("https://c3.rbxcdn.com/missing/0123456789abcdef0123456789abcdef");
+  assert.equal(asked.length, 2);
+  // Never asked of /blox/cdn/: no hash, a query, a range, roblox.com, look-alikes.
+  for (const [url, init] of [
+    ["https://c3.rbxcdn.com/no-hash-here"],
+    ["https://c3.rbxcdn.com/0123456789abcdef0123456789abcdef?x=1"],
+    [asset, { headers: { range: "bytes=0-1" } }],
+    ["https://games.roblox.com/v1/0123456789abcdef0123456789abcdef"],
+    ["https://rbxcdn.com.evil.example/0123456789abcdef0123456789abcdef"],
+    [asset, { method: "POST", body: "x" }],
   ]) {
-    await request(url);
-    await request(url);
-    assert.equal(relayed.filter((u) => u === url).length, 2, url);
+    await request(url, init);
   }
-  await request("https://c3.rbxcdn.com/no-hash-here");
-  await request("https://c3.rbxcdn.com/no-hash-here");
-  await request(asset, { headers: { range: "bytes=0-1" } });
-  await request("https://games.roblox.com/v1/games?universeIds=0123456789abcdef0123456789abcdef");
-  await request("https://rbxcdn.com.evil.example/0123456789abcdef0123456789abcdef");
-  assert.equal(sw.passedThrough.length, 5);
+  assert.equal(asked.length, 2);
+  assert.equal(sw.passedThrough.length, 7);
+});
 
-  const kept = caches.stores.get("digitbox-roblox-cdn-v1").entries;
-  assert.deepEqual([...kept.keys()].sort(), [asset, "https://roblox.digitbox.dev/blox/__digitbox-cdn-cache-meta"].sort());
-  const meta = await kept.get("https://roblox.digitbox.dev/blox/__digitbox-cdn-cache-meta").clone().json();
-  assert.equal(meta.bytes, new TextEncoder().encode("bytes of " + asset).byteLength);
+function fakeBucket() {
+  const objects = new Map();
+  const view = (key) => {
+    const { bytes, contentType } = objects.get(key);
+    return { size: bytes.byteLength, httpEtag: '"r2"', httpMetadata: { contentType }, body: new NodeResponse(bytes).body };
+  };
+  return {
+    objects,
+    async head(key) { return objects.has(key) ? view(key) : null; },
+    async get(key) { return objects.has(key) ? view(key) : null; },
+    async put(key, bytes, options) { objects.set(key, { bytes: new Uint8Array(bytes), contentType: options?.httpMetadata?.contentType }); },
+  };
+}
+
+test("/blox/cdn/ keeps only unchanging Roblox CDN files in R2", async () => {
+  const fetched = [];
+  globalThis.fetch = async (url) => {
+    fetched.push(String(url));
+    if (String(url).includes("signed")) return new NodeResponse("denied", { status: 403 });
+    return new NodeResponse("mesh bytes", { headers: { "content-type": "application/octet-stream", etag: '"cdn"' } });
+  };
+  const env = { CACHE: fakeBucket() };
+  const waits = [];
+  const cdn = (path, init) => worker.fetch(new Request(SITE + "/blox/cdn/" + path, init), env, { waitUntil: (p) => waits.push(p) });
+  const hash = "0123456789abcdef0123456789abcdef";
+
+  const first = await cdn("c3.rbxcdn.com/" + hash, { headers: { "sec-fetch-site": "same-origin" } });
+  assert.equal(first.status, 200);
+  assert.equal(await first.text(), "mesh bytes");
+  assert.equal(first.headers.get("cross-origin-embedder-policy"), "require-corp");
+  await Promise.all(waits);
+  assert.ok(env.CACHE.objects.has("webblox-cache/cdn/c3.rbxcdn.com/" + hash));
+
+  fetched.length = 0;
+  const second = await cdn("c3.rbxcdn.com/" + hash);
+  assert.equal(second.headers.get("x-digitbox-cache"), "r2");
+  assert.equal(second.headers.get("content-type"), "application/octet-stream");
+  assert.equal(await second.text(), "mesh bytes");
+  assert.deepEqual(fetched, [], "served from R2 without asking Roblox");
+
+  // Roblox refuses (signed or private file): not kept, and the player falls back.
+  const refused = await cdn("c3.rbxcdn.com/signed/" + hash);
+  assert.equal(refused.status, 502);
+  await Promise.all(waits);
+  assert.equal(env.CACHE.objects.size, 1);
+
+  // Other sites can't hotlink it.
+  assert.equal((await cdn("c3.rbxcdn.com/" + hash, { headers: { "sec-fetch-site": "cross-site" } })).status, 403);
+
+  fetched.length = 0;
+  for (const path of [
+    "roblox.com/" + hash,
+    "rbxcdn.com.evil.example/" + hash,
+    "c3.rbxcdn.com:8443/" + hash,
+    "c3.rbxcdn.com/no-hash-here",
+    "c3.rbxcdn.com/" + hash + "?x=1",
+    "c3.rbxcdn.com/a%2f..%2f" + hash,
+    "c3.rbxcdn.com/" + hash + "/%00",
+    "c3.rbxcdn.com",
+  ]) {
+    assert.equal((await cdn(path)).status, 404, path);
+  }
+  assert.deepEqual(fetched, [], "nothing else is fetched");
+  assert.equal((await cdn("c3.rbxcdn.com/" + hash, { method: "POST" })).status, 405);
 });
 
 test("the player serves sw.js patched, and leaving a game goes back to DigitBox", async () => {
