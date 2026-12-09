@@ -3,6 +3,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ARCHIVE_GAMES, ARCHIVE_GAMES_BY_SLUG } from "../../../lib/archiveGames";
 import { extractGameHtml } from "../../../lib/zipGame";
+import { getCachedGame, purgeRemovedGames, putCachedGame } from "../../../lib/gameCache";
+
+const ARCHIVE_SLUGS = new Set(ARCHIVE_GAMES.map(({ slug }) => slug));
 
 export default function ArchiveGamePage({ game }) {
   const frame = useRef(null);
@@ -10,6 +13,7 @@ export default function ArchiveGamePage({ game }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const [fromCache, setFromCache] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -17,9 +21,21 @@ export default function ArchiveGamePage({ game }) {
     setHtml("");
     setError("");
     setLoading(true);
+    setFromCache(false);
 
     async function load() {
       try {
+        purgeRemovedGames(ARCHIVE_SLUGS);
+        // Played before on this device? Start straight from the local copy.
+        const cached = await getCachedGame(game);
+        if (cached) {
+          if (!cancelled) {
+            setHtml(cached);
+            setFromCache(true);
+            setLoading(false);
+          }
+          return;
+        }
         // The uploaded launcher only contained links. Get just the chosen game.
         const response = await fetch(game.url, {
           signal: controller.signal,
@@ -35,6 +51,8 @@ export default function ArchiveGamePage({ game }) {
           setHtml(extracted);
           setLoading(false);
         }
+        // Keep a copy so the next play does not download it again.
+        putCachedGame(game, extracted);
       } catch (cause) {
         if (!cancelled) {
           setLoading(false);
@@ -52,7 +70,7 @@ export default function ArchiveGamePage({ game }) {
       cancelled = true;
       controller.abort();
     };
-  }, [game.url, game.filename, attempt]);
+  }, [game, attempt]);
 
   const fullscreen = () => {
     const element = frame.current;
@@ -72,6 +90,7 @@ export default function ArchiveGamePage({ game }) {
         <div className="archive-bar">
           <Link href="/games" className="archive-back">← All games</Link>
           <span className="archive-title">{game.title}</span>
+          {fromCache && <span className="archive-badge" title="Loaded from this device. Manage saved games in the Save Vault.">Saved on device</span>}
           <div className="archive-actions">
             {html && <button type="button" onClick={fullscreen}>⛶ Fullscreen</button>}
             <button type="button" onClick={() => setAttempt((n) => n + 1)}>↻ Reload</button>
@@ -97,7 +116,7 @@ export default function ArchiveGamePage({ game }) {
               <>
                 <div className="archive-spinner" aria-hidden="true" />
                 <h1>Loading {game.title}…</h1>
-                <p>Downloading and unpacking this game from its original host.</p>
+                <p>Downloading and unpacking this game. After the first play it is kept on this device, so it opens faster next time.</p>
               </>
             ) : (
               <>
@@ -115,6 +134,7 @@ export default function ArchiveGamePage({ game }) {
         .archive-bar{min-height:58px;display:flex;align-items:center;gap:14px;padding:8px 16px;background:#161c35;border-bottom:1px solid #344065}
         .archive-back{color:#b6dcff;white-space:nowrap;text-decoration:none;font-weight:700}
         .archive-title{font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .archive-badge{flex:none;padding:3px 9px;border:1px solid #3f7a5c;border-radius:999px;background:#163626;color:#a8f0c6;font-size:11px;font-weight:700;white-space:nowrap}
         .archive-actions{margin-left:auto;display:flex;gap:8px}
         .archive-bar button,.archive-status button{padding:9px 13px;border:1px solid #536da1;border-radius:9px;background:#24375e;color:white;cursor:pointer;font-weight:700}
         .archive-frame{flex:1;width:100%;border:0;background:white;min-height:0}
@@ -124,7 +144,7 @@ export default function ArchiveGamePage({ game }) {
         .archive-status .archive-note{font-size:12px;margin-top:28px}
         .archive-spinner{width:42px;height:42px;border:4px solid #4d628a;border-top-color:#abdbff;border-radius:50%;animation:archive-spin 1s linear infinite}
         @keyframes archive-spin{to{transform:rotate(360deg)}}
-        @media(max-width:650px){.archive-bar{gap:8px;padding:8px}.archive-title{font-size:13px}.archive-bar button{padding:8px;font-size:12px}}
+        @media(max-width:650px){.archive-badge{display:none}.archive-bar{gap:8px;padding:8px}.archive-title{font-size:13px}.archive-bar button{padding:8px;font-size:12px}}
       `}</style>
     </>
   );
