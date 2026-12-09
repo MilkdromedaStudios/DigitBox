@@ -16,6 +16,8 @@ import {
   readProfilePrefsFromCookie,
 } from "../lib/profilePreferences";
 
+const COMMUNITY_URL = "https://blog.digitbox.dev";
+
 const PRIMARY_LINKS = [
   { href: "/", icon: "home", label: "Home" },
   { href: "/games", icon: "games", label: "Games" },
@@ -240,9 +242,12 @@ export default function Layout({ children }) {
           <SideLink href="/videos" icon="videos" label="Videos" pathname={pathname} onClick={closeDrawer} />
           <SideLink href="/shorts" icon="shorts" label="Shorts" pathname={pathname} onClick={closeDrawer} />
           <SideLink href="/ai" icon="ai" label="DigitBox AI" pathname={pathname} onClick={closeDrawer} />
-          <SideLink href="/browser" icon="globe" label="Browser" pathname={pathname} onClick={closeDrawer} />
           <SideLink href="/guides" icon="posts" label="Guides" pathname={pathname} onClick={closeDrawer} />
-          <SideLink href="/posts" icon="posts" label="Community" pathname={pathname} onClick={closeDrawer} />
+          {/* The community lives on the DigitBox blog. */}
+          <a href={COMMUNITY_URL} className="hub-side-link" onClick={closeDrawer}>
+            <Icon name="posts" />
+            <span>Community</span>
+          </a>
           <SideLink href="/profile#digitbox-pro" icon="pro" label="DigitBox Pro" pathname={pathname} onClick={closeDrawer} />
           {isAdmin && <SideLink href="/admin" icon="settings" label="Admin" pathname={pathname} onClick={closeDrawer} />}
         </nav>

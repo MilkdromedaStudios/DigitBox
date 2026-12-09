@@ -2,7 +2,21 @@
 
 const PATHS = {
   roblox: <path fill="currentColor" stroke="none" fillRule="evenodd" d="M6 2 22 6 18 22 2 18 6 2ZM10 9l-1 5 5 1 1-5-5-1Z" />,
-  minecraft: <><path d="m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9" /><path d="m7 6 9 5" /></>,
+  // A Minecraft-style grass block: green top, dirt sides, a jagged grass
+  // fringe and a few darker pixels. Its own colours, like a game's logo.
+  minecraft: (
+    <g stroke="none">
+      <path fill="#7ccf3f" d="M12 2.5 21 7l-9 4.5L3 7z" />
+      <path fill="#9a6532" d="M3 7l9 4.5v10L3 17z" />
+      <path fill="#7a4d24" d="M21 7l-9 4.5v10l9-4.5z" />
+      <path fill="#5fae2e" d="M3 7l9 4.5V14l-1.5-.75V15l-1.5-.75V12.5L7.5 11.75v1.5L6 12.5v-1.75L4.5 10v1.25L3 10.5z" />
+      <path fill="#4c9424" d="M21 7l-9 4.5V14l1.5-.75V15l1.5-.75V12.5l1.5-.75v1.5l1.5-.75v-1.75l1.5-.75v1.25l1.5-.75z" />
+      <path fill="#6b4220" d="M5 14.5l1.5.75v1.5L5 16zM9 17.5l1.5.75v1.5L9 19z" />
+      <path fill="#5a3818" d="M16 15.5l1.5-.75v1.5l-1.5.75zM18 15.5l1.5-.75v1.5l-1.5.75zM13.5 18.5l1.5-.75v1.5l-1.5.75z" />
+      <path fill="#a6e05a" d="M12 4.5l2 1-2 1-2-1zM16.5 6.25l1.5.75-1.5.75L15 7z" />
+      <path fill="none" stroke="rgba(0,0,0,.35)" strokeWidth=".7" d="M12 2.5 21 7v10l-9 4.5L3 17V7z" />
+    </g>
+  ),
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   search: (
     <>
