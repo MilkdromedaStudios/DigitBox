@@ -1,0 +1,26 @@
+import Link from "next/link";
+import {useEffect,useState} from "react";
+import Icon from "./Icon";
+import {clearGameCache,gameCacheSupported,listCachedGames,removeCachedGame} from "../lib/gameCache";
+
+const formatSize=bytes=>bytes<1024*1024?(bytes/1024).toFixed(0)+" KiB":(bytes/1024/1024).toFixed(1)+" MiB";
+
+// Archive games kept on this device by lib/gameCache.js, so they open without
+// downloading again. Game progress lives elsewhere: clearing this never
+// touches saves.
+export default function GameCachePanel(){
+ const [rows,setRows]=useState([]),[supported,setSupported]=useState(true),[busy,setBusy]=useState(false);
+ const refresh=()=>{setSupported(gameCacheSupported());setRows(listCachedGames())};
+ useEffect(()=>{refresh();window.addEventListener("focus",refresh);return()=>window.removeEventListener("focus",refresh)},[]);
+ async function run(fn){setBusy(true);try{await fn()}finally{refresh();setBusy(false)}}
+ const total=rows.reduce((sum,row)=>sum+row.size,0);
+ return <section className="hub-shelf dbx-vault-panel" aria-labelledby="dbx-game-cache-title">
+  <div className="hub-shelf-head"><h2 id="dbx-game-cache-title"><Icon name="download"/> Games saved on this device</h2>{rows.length>0?<button className="hub-pill-btn is-danger" disabled={busy} onClick={()=>{if(confirm("Remove all saved game files from this device? Your game progress is not affected."))run(clearGameCache)}}>Clear all · {formatSize(total)}</button>:<span className="dbx-vault-count">0 games</span>}</div>
+  <p className="dbx-vault-lead">Imported games are kept here after their first play, so they open instantly and don&apos;t download from their host again. Copies refresh every 30 days and the least recently played are removed when space runs low. Removing one never deletes your progress.</p>
+  {!supported?<p className="dbx-empty">This browser can&apos;t keep games offline, so they download each time.</p>:!rows.length?<p className="dbx-empty">No games saved yet. <Link href="/games">Play an imported game</Link> to keep it here.</p>:<div className="dbx-save-list">{rows.map(row=><article className="dbx-save-row" key={row.slug}>
+   <span className="dbx-save-icon"><Icon name="play" size={20}/></span>
+   <div><h3>{row.title}</h3><small>{formatSize(row.size)} · last played {row.usedAt?new Date(row.usedAt).toLocaleDateString():"unknown"}</small></div>
+   <div className="dbx-save-actions"><Link className="hub-pill-btn" href={"/games/archive/"+encodeURIComponent(row.slug)}><Icon name="play" size={16}/> Play</Link><button className="hub-pill-btn" disabled={busy} onClick={()=>run(()=>removeCachedGame(row.slug))}><Icon name="trash" size={16}/> Remove</button></div>
+  </article>)}</div>}
+ </section>
+}
