@@ -8,6 +8,9 @@ import { CLOUD_AUTH_UPDATED_EVENT } from "../../lib/account";
 import { STATIC_DEMO_URL, loadAiStatus, splitReply, streamAiChat } from "../../lib/aiClient";
 import { newChat, readChats, titleFromMessages, writeChats } from "../../lib/aiChats";
 
+// What DigitBox AI shows whenever a request fails.
+const RATE_LIMIT_MESSAGE = "Rate limit reached. Try again in a moment.";
+
 const MODEL_KEY = "digitbox_ai_model_v1";
 const BARREL_ROLL = /^\/?(do a )?barrel ?roll!?$/i;
 
@@ -166,7 +169,7 @@ export default function DigitBoxAiPage() {
       setStatus(next);
       return next;
     } catch (error) {
-      setStatus({ error: error?.message || "Couldn't reach DigitBox AI.", models: [] });
+      setStatus({ error: RATE_LIMIT_MESSAGE, models: [] });
       return null;
     }
   }
@@ -336,7 +339,8 @@ export default function DigitBoxAiPage() {
         setInput(prompt);
         setCooldownUntil(Date.now() + (Number(error.retryAfterMs) || 1000));
       }
-      if (error?.name !== "AbortError") setNotice({ code: error?.code || "", message: error?.message || "DigitBox AI request failed." });
+      // Every failed request is shown the same way, whatever the cause.
+      if (error?.name !== "AbortError") setNotice({ code: error?.code || "", message: RATE_LIMIT_MESSAGE });
     } finally {
       abortRef.current = null;
       setStreaming(null);
