@@ -2,7 +2,7 @@
 
 | Where | What |
 | --- | --- |
-| `digitbox.dev/roblox` (`pages/roblox/index.js`) | Roblox's popular lists (Top Playing Now, Top Trending, Up-and-Coming, Fun with Friends, Top Revisited), DigitBox's hand-picked list with genre filters and Saved, search across all of Roblox, and a link box |
+| `digitbox.dev/roblox` (`pages/roblox/index.js`), and the Roblox section of the site search (`pages/search.js`) | Roblox's popular lists (Top Playing Now, Top Trending, Up-and-Coming, Fun with Friends, Top Revisited), DigitBox's hand-picked list with genre filters and Saved, search across all of Roblox, and a link box |
 | `digitbox.dev/roblox/game/<placeId>` | One experience: live stats (players, visits, favorites, rating, server size, genre, maturity, dates), pictures, description |
 | `/api/roblox/home`, `/api/roblox/search`, `/api/roblox/thumbnails` | Edge routes behind those pages (`lib/robloxPlatform.mjs`), cached with `lib/edgeCache.js` |
 | `/api/roblox/image/<path>` | Every game picture, fetched from `tr.rbxcdn.com` (game-picture paths only) and cached, so pictures show where Roblox's image server is blocked |
@@ -33,6 +33,16 @@ player before Next sees them. Built without it, `/blox` shows a fallback page
   site-wide variables can't change it.
 - Gameplay itself connects from the browser straight to Roblox's game
   servers; only the player's HTTPS traffic goes through `/wisp/`.
+- The worker serves the player's `sw.js` patched (`patchServiceWorker`):
+  files on `*.rbxcdn.com` whose address holds a content hash or engine
+  version are kept in the browser (`digitbox-roblox-cdn-v1`, up to 1 GiB,
+  oldest first out), so replaying a game doesn't fetch them over Wisp again.
+  Nothing from roblox.com, nothing failed, private or partial is kept. The
+  Save Vault shows the total and can clear it. If the pinned `sw.js` changes
+  shape, it is served unpatched.
+- Roblox's engine leaves a game with `window.close()` then
+  `location.replace("about:blank")`. The player page gets a script
+  (`LEAVE_SCRIPT`) that sends the tab to `/roblox/game/<placeId>` instead.
 - The player keeps the visitor's Roblox sign-in in browser storage for the
   origin it runs on (digitbox.dev or digitbox.pages.dev), which other pages' scripts
   (including AdSense) share. A separate player domain isolates it; the main

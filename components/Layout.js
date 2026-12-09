@@ -190,7 +190,7 @@ export default function Layout({ children }) {
             name="q"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search games, videos and posts"
+            placeholder="Search videos, Shorts, games and Roblox"
             aria-label="Search DigitBox"
             autoComplete="off"
           />
