@@ -1,0 +1,175 @@
+/* Aerospace vs Quasoria: the site-wide banner and the /misc/war vote page. */
+:root {
+  --war-aero: #5ec8ff;
+  --war-quas: #b98cff;
+}
+
+/* Banner ----------------------------------------------------------------- */
+.war-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 12px var(--hub-gutter) 0;
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  border-radius: 14px;
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--war-aero) 16%, transparent),
+      color-mix(in srgb, var(--surface, var(--bg)) 70%, transparent) 45%,
+      color-mix(in srgb, var(--surface, var(--bg)) 70%, transparent) 55%,
+      color-mix(in srgb, var(--war-quas) 16%, transparent));
+  overflow: hidden;
+}
+.war-banner-link {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 44px 9px 12px;
+  color: var(--text);
+  font-size: .88rem;
+  text-decoration: none;
+}
+.war-banner-link:hover .war-banner-go { color: var(--text); }
+.war-banner-tag {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--war-aero), var(--war-quas));
+  color: #0b0b12;
+  font-size: .64rem;
+  font-weight: 900;
+  letter-spacing: .12em;
+}
+.war-banner-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.war-banner-text b:first-child { color: color-mix(in srgb, var(--war-aero) 70%, var(--text)); }
+.war-banner-text b:last-child { color: color-mix(in srgb, var(--war-quas) 70%, var(--text)); }
+.war-banner-go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 700;
+}
+.war-banner-close {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.war-banner-close:hover { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+@media (max-width: 560px) {
+  .war-banner-go { display: none; }
+}
+
+/* Page ------------------------------------------------------------------- */
+.war-page { max-width: 1100px; }
+.war-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 700;
+}
+.war-back:hover { color: var(--text); }
+.war-hero {
+  position: relative;
+  padding: clamp(26px, 5vw, 54px);
+  margin: 0 0 22px;
+  border: 1px solid color-mix(in srgb, var(--text) 11%, transparent);
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--war-aero) 22%, transparent), transparent 50%),
+    radial-gradient(ellipse at 92% 100%, color-mix(in srgb, var(--war-quas) 22%, transparent), transparent 50%),
+    color-mix(in srgb, var(--surface, var(--bg)) 75%, transparent);
+  text-align: center;
+}
+.war-hero h1 { margin: 12px 0 10px; font-size: clamp(2.2rem, 6vw, 4.4rem); font-weight: 900; letter-spacing: -.06em; line-height: 1; }
+.war-hero h1 span { color: var(--muted); font-size: .5em; font-weight: 800; letter-spacing: 0; vertical-align: middle; }
+.war-hero p { max-width: 560px; margin: 0 auto; color: var(--muted); line-height: 1.65; }
+
+.war-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; }
+.war-side {
+  --side: var(--war-aero);
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--side) 28%, transparent);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--side) 16%, transparent), transparent 55%),
+    color-mix(in srgb, var(--surface, var(--bg)) 80%, transparent);
+  transition: border-color .2s, box-shadow .2s;
+}
+.war-side-quasoria { --side: var(--war-quas); }
+.war-side.is-picked { border-color: var(--side); box-shadow: 0 0 0 1px var(--side), 0 14px 40px color-mix(in srgb, var(--side) 22%, transparent); }
+.war-side-top { display: flex; justify-content: space-between; gap: 8px; min-height: 22px; }
+.war-side-base, .war-side-lead { font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.war-side-base { color: color-mix(in srgb, var(--side) 75%, var(--text)); }
+.war-side-lead { padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--side) 20%, transparent); color: var(--text); }
+.war-side h2 { margin: 10px 0 2px; font-size: clamp(1.8rem, 3.4vw, 2.4rem); font-weight: 900; letter-spacing: -.04em; }
+.war-side-by { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.war-side p { flex: 1; margin: 14px 0 18px; color: var(--muted); line-height: 1.6; }
+.war-side-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 16px; }
+.war-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 1px solid color-mix(in srgb, var(--side) 45%, transparent);
+  border-radius: 11px;
+  color: var(--text);
+  font-weight: 700;
+  font-size: .9rem;
+}
+.war-play:hover { background: color-mix(in srgb, var(--side) 14%, transparent); }
+.war-source { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.war-source:hover { color: var(--text); }
+.war-vote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--side);
+  color: #0b0b12;
+  font: inherit;
+  font-weight: 850;
+  cursor: pointer;
+  transition: transform .15s, filter .15s, opacity .15s;
+}
+.war-vote:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.war-vote:disabled { cursor: default; opacity: .6; }
+.war-side.is-picked .war-vote { opacity: 1; background: color-mix(in srgb, var(--side) 22%, transparent); color: var(--text); }
+.war-vote:focus-visible, .war-play:focus-visible, .war-banner-link:focus-visible, .war-banner-close:focus-visible { outline: 2px solid var(--side, var(--accent)); outline-offset: 2px; }
+.war-count { display: flex; align-items: baseline; justify-content: space-between; margin-top: 14px; }
+.war-count strong { font-size: 1.9rem; font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.war-count span { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+
+.war-meter { margin: 22px 0 0; }
+.war-bar { display: flex; gap: 3px; height: 14px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.war-bar span { flex-basis: 0; min-width: 0; transition: flex-grow .5s ease; }
+.war-bar-aerospace { background: linear-gradient(90deg, color-mix(in srgb, var(--war-aero) 65%, #0b0b12), var(--war-aero)); }
+.war-bar-quasoria { background: linear-gradient(90deg, var(--war-quas), color-mix(in srgb, var(--war-quas) 65%, #0b0b12)); }
+.war-meta { margin: 10px 0 0; color: var(--muted); font-size: .88rem; text-align: center; }
+.war-error { margin: 8px 0 0; color: #fca5a5; font-size: .88rem; text-align: center; }
+@media (prefers-reduced-motion: reduce) {
+  .war-vote, .war-bar span, .war-side { transition: none; }
+}

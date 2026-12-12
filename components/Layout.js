@@ -5,6 +5,7 @@ import EasterEggs from "./EasterEggs";
 import Icon from "./Icon";
 import TabSettings from "./TabSettings";
 import KubeLiquidGlass from "./KubeLiquidGlass";
+import WarBanner from "./WarBanner";
 import {
   CLOUD_AUTH_UPDATED_EVENT,
   cloudLogout,
@@ -287,6 +288,9 @@ export default function Layout({ children }) {
       </aside>
 
       <main className="hub-main">
+        {/* Full-height screens (Shorts, the browser, DigitBox AI) keep the
+            whole viewport, so the vote banner stays off them. */}
+        {pathname !== "/shorts" && pathname !== "/browser" && !pathname.startsWith("/ai") && <WarBanner pathname={pathname} />}
         {children}
         {/* Shown when the sidebar footer is hidden (phones, tablets, collapsed
             sidebar); Shorts is a full-screen feed with its own YouTube links,
