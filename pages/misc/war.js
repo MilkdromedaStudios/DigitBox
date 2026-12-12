@@ -1,7 +1,38 @@
 import Head from "next/head";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "../../components/Icon";
+import BlackHole, { BLACKHOLE_MODES } from "../../components/BlackHole";
+
+const PULSE_COLOR = { aerospace: [0.37, 0.78, 1.0], quasoria: [0.73, 0.55, 1.0] };
+const MODE_LABEL = { auto: "Auto", ultra: "Ultra", high: "High", eco: "Eco" };
+
+// Eases a displayed number toward its target.
+function useCountUp(value, ms = 900) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = performance.now();
+    const a = from.current;
+    let raf = 0;
+    const step = (now) => {
+      const k = Math.min(1, (now - start) / ms);
+      const e = 1 - Math.pow(1 - k, 3);
+      const v = a + (value - a) * e;
+      from.current = v;
+      setShown(v);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return shown;
+}
+
+function Share({ value, ready }) {
+  const shown = useCountUp(ready ? value : 0);
+  return <strong>{ready ? Math.round(shown) + "%" : "–"}</strong>;
+}
 
 // Two separate Eaglercraft clients from two separate makers. Each card links
 // to the client's own site; votes are stored by /api/war.
@@ -37,6 +68,9 @@ export default function WarPage() {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [sending, setSending] = useState("");
+  const [stats, setStats] = useState(null);
+  const hole = useRef(null);
+  const onStats = useCallback((next) => setStats(next), []);
 
   useEffect(() => {
     let live = true;
@@ -70,6 +104,7 @@ export default function WarPage() {
       if (!res.ok) throw new Error(data.error || "Your vote didn't go through. Try again.");
       setResults(data);
       setStatus("ready");
+      if (hole.current) hole.current.pulse(PULSE_COLOR[choice]);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -89,12 +124,33 @@ export default function WarPage() {
         <title>Aerospace vs Quasoria · DigitBox</title>
         <meta name="description" content="Two Eaglercraft clients, two makers. Try both and vote for your favourite." />
       </Head>
+      <BlackHole ref={hole} onStats={onStats} />
       <div className="hub-page misc-page war-page">
-        <Link className="war-back" href="/misc"><Icon name="back" size={16} />Apps</Link>
+        <div className="war-topline">
+          <Link className="war-back" href="/misc"><Icon name="back" size={16} />Apps</Link>
+          <div className="war-render">
+            <span className="war-render-stats">
+              {stats ? `RAY-TRACED LIVE · ${stats.width}×${stats.height} · ${stats.steps} STEPS${stats.fps ? " · " + stats.fps + " FPS" : ""}` : "RAY-TRACED LIVE"}
+            </span>
+            <label className="war-render-mode">
+              <span>Render</span>
+              <select
+                value={stats ? stats.mode : "auto"}
+                onChange={(e) => hole.current && hole.current.setMode(e.target.value)}
+                aria-label="Black hole render quality"
+              >
+                {BLACKHOLE_MODES.map((m) => (
+                  <option key={m} value={m}>{m === "auto" && stats && stats.mode === "auto" ? "Auto · " + stats.quality : MODE_LABEL[m]}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
         <header className="war-hero">
           <span className="hub-kicker">DIGITBOX / MISC / WAR</span>
           <h1>Aerospace <span>vs</span> Quasoria</h1>
           <p>Two Eaglercraft clients from two different makers. Try them both on their own sites, then vote for the one you'd rather play.</p>
+          <span className="war-hero-caption">Schwarzschild black hole · light bent in real time on your GPU</span>
         </header>
 
         <section className="war-sides" aria-label="The two clients">
@@ -127,7 +183,7 @@ export default function WarPage() {
                   {picked ? <><Icon name="check" size={16} />Your vote</> : sending === side.id ? "Voting…" : "Vote " + side.name}
                 </button>
                 <div className="war-count" aria-live="polite">
-                  <strong>{status === "ready" ? share + "%" : "–"}</strong>
+                  <Share value={share} ready={status === "ready"} />
                   <span>{status === "ready" ? count.toLocaleString() + (count === 1 ? " vote" : " votes") : " "}</span>
                 </div>
               </article>

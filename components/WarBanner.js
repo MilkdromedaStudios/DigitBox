@@ -25,6 +25,7 @@ export default function WarBanner({ pathname }) {
   return (
     <div className="war-banner" role="region" aria-label="Aerospace vs Quasoria vote">
       <Link className="war-banner-link" href="/misc/war">
+        <span className="war-banner-orb" aria-hidden="true" />
         <span className="war-banner-tag">VOTE</span>
         <span className="war-banner-text"><b>Aerospace</b> vs <b>Quasoria</b>: which client wins?</span>
         <span className="war-banner-go">Cast your vote<Icon name="chevron" size={14} /></span>
