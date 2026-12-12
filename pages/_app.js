@@ -7,6 +7,7 @@ import "../styles/tab-settings.css";
 import "../styles/minecraft.css";
 import "../styles/ai.css";
 import "../styles/misc.css";
+import "../styles/war.css";
 import "../styles/browser.css";
 import "../styles/launchpad.css";
 import "../styles/vault.css";
