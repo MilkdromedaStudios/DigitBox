@@ -11,6 +11,7 @@ import "../styles/war.css";
 import "../styles/browser.css";
 import "../styles/launchpad.css";
 import "../styles/vault.css";
+import "../styles/platform.css";
 import Layout from "../components/Layout";
 import { TabSettingsSync } from "../components/TabSettings";
 import PageTransition from "../components/PageTransition";

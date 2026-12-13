@@ -1,0 +1,13 @@
+# Email Worker for support@digitbox.dev (Cloudflare Email Routing rule "DigitBox support tickets").
+# Deployed as "digitbox-support-email". FORWARD_TO (the verified staff inbox) is set on the
+# deployed Worker, not in this file; keep_vars stops `wrangler deploy` from removing it.
+name = "digitbox-support-email"
+main = "worker.js"
+compatibility_date = "2026-05-30"
+workers_dev = false
+keep_vars = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "digitbox-deepforge"
+database_id = "1f8fe877-5436-4afd-87f2-19962ca3b187"

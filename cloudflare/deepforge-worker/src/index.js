@@ -1,5 +1,6 @@
 import { getBillingEntitlements } from "../../../functions/v1/billing/[[path]].js";
 import { MAX_BACKUPS, readBoundedJson, sanitizeBackup, validBackupSlug } from "../../../lib/saveVault.mjs";
+import { deletePlatformUserData } from "../../../lib/platform/privacy.mjs";
 import { accountRole, authRateLimit, bearerToken, getOwnerId, passwordHash, randomHex, readAuthBody, sha256Hex, verifyPassword } from "../../../lib/accountSecurity.js";
 
 function cors(env) {
@@ -539,6 +540,13 @@ export default {
         return json({ error: "Your current password is incorrect." }, 401, env);
       }
 
+      // DigitBox 3.0 data (Studio projects and files, community posts,
+      // tickets, ...). Fail closed: never leave it behind for a deleted user.
+      try {
+        await deletePlatformUserData(env, authResult.user.id);
+      } catch (_) {
+        return json({ error: "Couldn't delete your Studio and community data. Nothing was deleted; please try again." }, 503, env);
+      }
       await removeMembership(env, authResult.user.id);
       await env.DB.batch([
         env.DB.prepare("DELETE FROM auth_sessions WHERE user_id = ?1").bind(authResult.user.id),
