@@ -32,6 +32,26 @@
   text-decoration: none;
 }
 .war-banner-link:hover .war-banner-go { color: var(--text); }
+/* A tiny black hole: a hot, Doppler-lopsided ring around a dark shadow. */
+.war-banner-orb {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #fff4d6, #ffb057 25%, #7a2e0b 45%, #3b1404 55%, #ff9a3c 75%, #fff4d6);
+  box-shadow: 0 0 10px rgba(255, 170, 80, .55);
+  animation: war-orb-spin 2.4s linear infinite;
+}
+.war-banner-orb::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #000 62%, #1a0a02 100%);
+  box-shadow: 0 0 0 1px rgba(255, 230, 190, .7);
+}
+@keyframes war-orb-spin { to { transform: rotate(360deg); } }
 .war-banner-tag {
   flex: none;
   padding: 3px 7px;
@@ -75,33 +95,129 @@
   .war-banner-go { display: none; }
 }
 
+/* Black hole backdrop ----------------------------------------------------- */
+.blackhole {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: #000;
+}
+.blackhole-canvas {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  height: 100%;
+  display: block;
+}
+/* No WebGL 2: a still, painted stand-in. */
+.blackhole.is-fallback {
+  background:
+    radial-gradient(circle at 50% 40%, #000 0 9vmin, transparent 9.4vmin),
+    radial-gradient(circle at 50% 40%, transparent 9.2vmin, #ffd9a8 9.6vmin, transparent 11vmin),
+    radial-gradient(ellipse 46vmin 5vmin at 50% 44%, #ffb36b 0%, #c2410c55 45%, transparent 70%),
+    radial-gradient(ellipse at 20% 30%, #0c4a6e66, transparent 50%),
+    radial-gradient(ellipse at 80% 60%, #4c1d9566, transparent 50%),
+    #02030a;
+}
+.hub-main:has(.war-page) .hub-main-foot {
+  position: relative;
+  z-index: 1;
+  border-top-color: rgba(255, 255, 255, .08);
+  background: rgba(2, 3, 10, .55);
+  backdrop-filter: blur(10px);
+}
+
 /* Page ------------------------------------------------------------------- */
-.war-page { max-width: 1100px; }
+.war-page {
+  position: relative;
+  z-index: 1;
+  max-width: 1100px;
+  color: #eef0ff;
+  --text: #eef0ff;
+  --muted: rgba(226, 230, 255, .72);
+}
+.war-topline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0 0 6px; }
 .war-back {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 0 0 14px;
   color: var(--muted);
   font-size: .85rem;
   font-weight: 700;
 }
 .war-back:hover { color: var(--text); }
+.war-render { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.war-render-stats {
+  color: rgba(226, 230, 255, .58);
+  font: 700 .64rem/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .12em;
+  font-variant-numeric: tabular-nums;
+}
+.war-render-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 99px;
+  background: rgba(4, 6, 16, .5);
+  backdrop-filter: blur(10px);
+  color: rgba(226, 230, 255, .6);
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.war-render-mode select {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+  font: inherit;
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+.war-render-mode select option { color: #111; }
 .war-hero {
   position: relative;
-  padding: clamp(26px, 5vw, 54px);
-  margin: 0 0 22px;
-  border: 1px solid color-mix(in srgb, var(--text) 11%, transparent);
-  border-radius: 26px;
-  background:
-    radial-gradient(ellipse at 8% 0%, color-mix(in srgb, var(--war-aero) 22%, transparent), transparent 50%),
-    radial-gradient(ellipse at 92% 100%, color-mix(in srgb, var(--war-quas) 22%, transparent), transparent 50%),
-    color-mix(in srgb, var(--surface, var(--bg)) 75%, transparent);
+  display: flex;
+  min-height: max(440px, calc(100vh - var(--hub-top-h, 64px) - 70px));
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 12px clamp(18px, 4vh, 40px);
+  margin: 0 0 18px;
   text-align: center;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, .85), 0 0 2px rgba(0, 0, 0, .6);
 }
-.war-hero h1 { margin: 12px 0 10px; font-size: clamp(2.2rem, 6vw, 4.4rem); font-weight: 900; letter-spacing: -.06em; line-height: 1; }
-.war-hero h1 span { color: var(--muted); font-size: .5em; font-weight: 800; letter-spacing: 0; vertical-align: middle; }
-.war-hero p { max-width: 560px; margin: 0 auto; color: var(--muted); line-height: 1.65; }
+.war-hero .hub-kicker { color: rgba(226, 230, 255, .7); letter-spacing: .3em; }
+.war-hero h1 {
+  margin: 14px 0 12px;
+  font-size: clamp(2.4rem, 7.4vw, 5.6rem);
+  font-weight: 900;
+  letter-spacing: -.06em;
+  line-height: .95;
+  background: linear-gradient(90deg, #bfe8ff 0%, #ffffff 42%, #ffffff 58%, #e2d4ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 4px 22px rgba(0, 0, 0, .85));
+}
+.war-hero h1 span { color: rgba(255, 255, 255, .7); -webkit-text-fill-color: rgba(255, 255, 255, .7); font-size: .42em; font-weight: 800; letter-spacing: .02em; vertical-align: middle; }
+.war-hero p { max-width: 560px; margin: 0 auto; color: rgba(236, 238, 255, .86); font-size: clamp(.98rem, 1.5vw, 1.1rem); line-height: 1.65; }
+.war-hero-caption {
+  margin-top: 18px;
+  color: rgba(226, 230, 255, .5);
+  font: 700 .62rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
 
 .war-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; }
 .war-side {
@@ -109,11 +225,15 @@
   display: flex;
   flex-direction: column;
   padding: 24px;
-  border: 1px solid color-mix(in srgb, var(--side) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--side) 30%, rgba(255, 255, 255, .06));
   border-radius: 22px;
   background:
-    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--side) 16%, transparent), transparent 55%),
-    color-mix(in srgb, var(--surface, var(--bg)) 80%, transparent);
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--side) 18%, transparent), transparent 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, 0) 40%),
+    rgba(5, 7, 18, .58);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 20px 60px rgba(0, 0, 0, .45);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
   transition: border-color .2s, box-shadow .2s;
 }
 .war-side-quasoria { --side: var(--war-quas); }
@@ -163,8 +283,18 @@
 .war-count strong { font-size: 1.9rem; font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .war-count span { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
 
-.war-meter { margin: 22px 0 0; }
-.war-bar { display: flex; gap: 3px; height: 14px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.war-meter {
+  margin: 18px 0 0;
+  padding: 16px 18px 14px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 18px;
+  background: rgba(5, 7, 18, .5);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.war-bar { position: relative; display: flex; gap: 3px; height: 14px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, .08); box-shadow: 0 0 24px rgba(94, 200, 255, .15), 0 0 24px rgba(185, 140, 255, .15); }
+.war-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%); transform: translateX(-100%); animation: war-sheen 4.5s ease-in-out infinite; }
+@keyframes war-sheen { 60%, 100% { transform: translateX(100%); } }
 .war-bar span { flex-basis: 0; min-width: 0; transition: flex-grow .5s ease; }
 .war-bar-aerospace { background: linear-gradient(90deg, color-mix(in srgb, var(--war-aero) 65%, #0b0b12), var(--war-aero)); }
 .war-bar-quasoria { background: linear-gradient(90deg, var(--war-quas), color-mix(in srgb, var(--war-quas) 65%, #0b0b12)); }
@@ -172,4 +302,5 @@
 .war-error { margin: 8px 0 0; color: #fca5a5; font-size: .88rem; text-align: center; }
 @media (prefers-reduced-motion: reduce) {
   .war-vote, .war-bar span, .war-side { transition: none; }
+  .war-bar::after, .war-banner-orb { animation: none; }
 }
