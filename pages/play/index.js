@@ -35,7 +35,7 @@ export default function PlayIndex() {
       <div className="pf-toolbar">
         <Tabs tabs={[{ id: "new", label: "New" }, { id: "popular", label: "Popular" }]} value={sort} onChange={setSort} label="Sort games" />
         <form className="pf-search" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search games" aria-label="Search games" maxLength={60} />
+          <input className="pf-input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search games" aria-label="Search games" maxLength={60} />
           <button type="submit" className="pf-btn pf-btn-small" aria-label="Search"><Icon name="search" size={16} /></button>
         </form>
       </div>

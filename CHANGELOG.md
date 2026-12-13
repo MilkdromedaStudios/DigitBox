@@ -3,6 +3,30 @@
 All notable changes to **digitbox.dev**. This list is grouped by feature; the
 most recent work is at the top.
 
+## DigitBox 3.0: make games, share them, play what others build
+
+The biggest DigitBox update yet. DigitBox is now a place to create, not just
+play.
+
+- **[Studio](/studio)**: build browser games with a visual level editor
+  (drag, resize, snap to grid, undo) or code, with a live preview, saved
+  versions, private test links and collaborators. An AI helper can explain
+  or edit your game, and you review every change before it's applied.
+- **Publishing that can't break your game**: players always get the last
+  version you published, never your unfinished edits. Roll back any time.
+- **[Community games](/play)**: play games made by DigitBox creators, with
+  cloud saves.
+- **[Community](/community)**: share what you're making, post releases,
+  comment, like and follow creators. Built for all ages: no private
+  messages, and everything can be reported.
+- **[DigitBox VIP](/vip)** (formerly Pro): your membership, storage, AI
+  credits and limits in one place, plus more Studio storage and AI,
+  premium templates, scheduled releases and creator analytics.
+- **[Support Center](/support)**: searchable help, bug reports, feature
+  requests and tickets you can track. Email us at support@digitbox.dev.
+- Games made in Studio run in a locked-down sandbox on their own address,
+  so they can never see your account or saved data.
+
 ## DigitBox AI: Basic for everyone, now on Groq
 
 - **Basic** is free, unlimited and needs no account: one message every

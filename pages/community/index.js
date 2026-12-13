@@ -2,6 +2,7 @@ import Head from "next/head";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import Icon from "../../components/Icon";
+import { LaunchBanner } from "../../components/platform/Launch";
 import { Empty, ErrorNote, Loading, PageHeader, Tabs } from "../../components/platform/UI";
 import { AgeGate, PostCard } from "../../components/platform/Community";
 import { api, fileToBase64, useAccount } from "../../lib/platformClient";
@@ -163,10 +164,12 @@ export default function CommunityPage() {
           {viewer?.suspended && <div className="pf-note pf-note-error"><span>Your account is suspended from posting right now.</span></div>}
           {viewer && !needsAge && !readOnly && !viewer.suspended && <Composer viewer={viewer} onPosted={() => load()} />}
 
+          {filter === "all" && !search && <LaunchBanner />}
+
           <div className="pf-toolbar">
             <Tabs tabs={FILTERS.filter((f) => f.id !== "following" || user)} value={filter} onChange={setFilter} label="Filter posts" />
             <form className="pf-search" onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }}>
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts" aria-label="Search posts" maxLength={80} />
+              <input className="pf-input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search posts" aria-label="Search posts" maxLength={80} />
               <button type="submit" className="pf-btn pf-btn-small" aria-label="Search"><Icon name="search" size={16} /></button>
             </form>
           </div>
@@ -177,8 +180,9 @@ export default function CommunityPage() {
           ))}
           {state.loading && <Loading />}
           {!state.loading && !state.posts.length && !state.error && (
-            <Empty icon="community" title="Nothing here yet">
-              <p>{filter === "following" ? "Follow creators from their pages to see their posts here." : "Be the first to post something."}</p>
+            <Empty icon="community" title={search ? "No posts match your search" : filter === "following" ? "No posts from people you follow yet" : "Be the first to post"}>
+              <p>{filter === "following" ? "Follow creators from their pages to see their posts here." : search ? "Try different words." : filter === "release" ? "Publish a game from Studio and it's announced here as a release." : "Share what you're working on, or publish a game from Studio to post its release."}</p>
+              {!search && filter !== "following" && <div className="pf-row-wrap" style={{ justifyContent: "center" }}><Link className="pf-btn pf-btn-primary" href="/studio">Open Studio</Link>{!user && <Link className="pf-btn" href="/login">Sign in to post</Link>}</div>}
             </Empty>
           )}
           {state.next && !state.loading && (
