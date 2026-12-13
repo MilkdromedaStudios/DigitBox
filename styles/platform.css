@@ -25,7 +25,7 @@
 .pf-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1.2rem; align-items: start; }
 .pf-col-main { display: grid; gap: 0.9rem; min-width: 0; }
 .pf-col-side { display: grid; gap: 0.9rem; position: sticky; top: 1rem; }
-@media (max-width: 900px) { .pf-layout { grid-template-columns: 1fr; } .pf-col-side { position: static; } }
+@media (max-width: 900px) { .pf-layout { grid-template-columns: minmax(0, 1fr); } .pf-col-side { position: static; } }
 
 /* buttons & inputs */
 .pf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 40px; padding: 0.5rem 0.95rem; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; transition: transform 0.15s var(--ease), background 0.15s; }
@@ -280,3 +280,72 @@
 .ad-ok { color: #22c55e; font-weight: 700; } .ad-warn { color: #f59e0b; font-weight: 700; }
 .ad-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 0.8rem; }
 .ad-json { font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); }
+
+/* ---------------------------------------------------------------- shared input fallback
+   Any text-style field on a platform page gets the themed look, even without
+   .pf-input (search boxes, comment boxes, the age gate). */
+.pf-page :is(input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="number"], input[type="url"], input[type="datetime-local"], select, textarea) {
+  min-height: 40px; padding: 0.5rem 0.75rem; border-radius: 0.7rem; border: 1px solid var(--border);
+  background: var(--bg-elev); color: var(--text); font: inherit; max-width: 100%;
+}
+.pf-page :is(input, select, textarea)::placeholder { color: var(--muted); opacity: 0.85; }
+.pf-page :is(input, select, textarea):focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-color: var(--accent); }
+.pf-page input[type="search"]::-webkit-search-cancel-button { filter: invert(0.6); }
+.pf-search { align-items: center; flex: 1 1 260px; max-width: 360px; }
+.pf-search input { flex: 1; min-width: 0; border-radius: var(--radius-pill) !important; padding-left: 1rem !important; }
+.pf-search .pf-btn { min-height: 40px; width: 40px; padding: 0; flex: none; }
+.pf-toolbar { align-items: flex-end; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+.pf-toolbar .pf-tabs { border-bottom: 0; margin-bottom: 0; flex: 1 1 auto; }
+.pf-comment-form textarea, .pf-comment-form input { flex: 1; }
+
+/* card headings with an icon */
+.pf-card > h2, .pf-card > h3 { display: flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; margin: 0 0 0.6rem; }
+.pf-card > h2 svg, .pf-card > h3 svg { flex: none; color: var(--accent-2); }
+.pf-card > p { margin: 0 0 0.8rem; color: var(--muted); line-height: 1.5; }
+.pf-col-side .pf-list { gap: 0.45rem; margin-bottom: 0.4rem; }
+.pf-col-side .pf-list li { padding-left: 1.1rem; position: relative; line-height: 1.45; font-size: 0.92rem; }
+.pf-col-side .pf-list li::before { content: ""; position: absolute; left: 0.1rem; top: 0.55em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.pf-events ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.pf-events li { display: grid; gap: 0.15rem; }
+.pf-events li p { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.88rem; }
+
+/* ---------------------------------------------------------------- DigitBox 3.0 launch */
+.dbx-launch-tag { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.16em; color: #fde68a; }
+.dbx-launch-dot { width: 8px; height: 8px; border-radius: 50%; background: #facc15; box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.2); animation: dbx-pulse 2s ease-in-out infinite; }
+@keyframes dbx-pulse { 50% { box-shadow: 0 0 0 7px rgba(250, 204, 21, 0.05); } }
+@media (prefers-reduced-motion: reduce) { .dbx-launch-dot { animation: none; } }
+body[data-theme="light"] .dbx-launch-tag { color: #a16207; }
+
+.dbx-launch { margin: 18px 0 22px; padding: clamp(20px, 3vw, 34px); border-radius: var(--radius-lg, 1.15rem); border: 1px solid color-mix(in srgb, #facc15 30%, var(--glass-border)); background:
+  radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, #f59e0b 22%, transparent), transparent 55%),
+  radial-gradient(90% 120% at 0% 100%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 60%),
+  var(--glass-bg); box-shadow: var(--shadow-soft); display: grid; gap: 22px; }
+.dbx-launch-head h2 { margin: 10px 0 8px; font-size: clamp(1.5rem, 3.2vw, 2.25rem); letter-spacing: -0.03em; line-height: 1.1; max-width: 22ch; }
+.dbx-launch-head p { margin: 0 0 16px; color: var(--muted); max-width: 60ch; line-height: 1.55; }
+.dbx-launch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.dbx-launch-card { display: grid; align-content: start; gap: 6px; padding: 16px; border-radius: 1rem; border: 1px solid var(--glass-border); background: color-mix(in srgb, var(--bg-elev) 70%, transparent); color: var(--text); text-decoration: none; transition: transform 0.18s var(--ease), border-color 0.18s; }
+.dbx-launch-card:hover, .dbx-launch-card:focus-visible { transform: translateY(-2px); border-color: var(--accent); }
+.dbx-launch-card strong { font-size: 1.05rem; }
+.dbx-launch-card > span:not(.dbx-launch-icon) { color: var(--muted); font-size: 0.9rem; line-height: 1.45; }
+.dbx-launch-card em { font-style: normal; font-weight: 700; color: var(--accent-2); display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 0.88rem; }
+.dbx-launch-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-grad); color: #fff; margin-bottom: 4px; }
+
+.pf-launch { position: relative; overflow: hidden; padding: 1.1rem 1.2rem; border-radius: var(--radius-lg); border: 1px solid color-mix(in srgb, #facc15 35%, var(--glass-border)); background:
+  radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, #f59e0b 20%, transparent), transparent 55%),
+  linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--surface)), var(--glass-bg)); box-shadow: var(--shadow-soft); }
+.pf-launch-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.pf-launch h2 { margin: 0.55rem 0 0.35rem; font-size: 1.3rem; letter-spacing: -0.02em; }
+.pf-launch p { margin: 0 0 0.8rem; color: var(--muted); line-height: 1.55; }
+.pf-launch p a { color: var(--accent-2); font-weight: 600; }
+.pf-launch-grid { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.pf-launch-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.85rem; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--bg-elev) 75%, transparent); border: 1px solid var(--glass-border); color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+.pf-launch-chip:hover { border-color: var(--accent); }
+.dbx-hero-new { display: flex; align-items: center; gap: 0.5rem; width: fit-content; margin-bottom: 14px; padding: 0.4rem 0.85rem 0.4rem 0.7rem; border-radius: var(--radius-pill); border: 1px solid rgba(250, 204, 21, 0.45); background: rgba(250, 204, 21, 0.14); color: #fff; font-weight: 650; font-size: 0.88rem; text-decoration: none; }
+.dbx-hero-new:hover, .dbx-hero-new:focus-visible { background: rgba(250, 204, 21, 0.2); }
+body[data-theme="light"] :is(.pf-launch p a, .pf-note a, .dbx-launch-card em, .pf-link-btn, .pf-card > h2 svg, .pf-card > h3 svg) { color: #0369a1; }
+/* The home hero is always dark, so its secondary button keeps light text in the light theme too. */
+.dbx-hero .hub-pill-btn:not(.is-primary) { color: #fff; background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.28); }
+.dbx-hero .hub-pill-btn:not(.is-primary):hover { background: rgba(255, 255, 255, 0.18); }
+.pf-toolbar .pf-tabs { min-width: 0; max-width: 100%; }
+@media (max-width: 600px) { .pf-search { max-width: none; flex-basis: 100%; } .pf-launch { padding: 1rem; } }
+.pf-col-main, .pf-col-side { grid-template-columns: minmax(0, 1fr); }
