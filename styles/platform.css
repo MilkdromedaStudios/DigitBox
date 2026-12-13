@@ -118,6 +118,16 @@
 .pf-game-card:hover, .pf-project-card:hover { border-color: var(--accent); }
 .pf-game-cover { aspect-ratio: 16 / 9; border-radius: 0.7rem; background: var(--accent-grad); display: grid; place-items: center; overflow: hidden; color: #fff; font-size: 2rem; font-weight: 800; }
 .pf-game-cover img { width: 100%; height: 100%; object-fit: cover; }
+.pf-project-tile { position: relative; display: grid; }
+.pf-project-tile .pf-project-card { padding-right: 3rem; }
+.pf-project-delete { position: absolute; top: 0.6rem; right: 0.6rem; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 0.6rem; border: 1px solid var(--border); background: var(--bg-elev); color: var(--muted); cursor: pointer; opacity: 0.75; transition: opacity 0.15s, color 0.15s, border-color 0.15s, background 0.15s; }
+.pf-project-tile:hover .pf-project-delete, .pf-project-delete:focus-visible { opacity: 1; }
+.pf-project-delete:hover, .pf-project-delete:focus-visible { color: #fff; background: color-mix(in srgb, var(--danger) 85%, black); border-color: transparent; }
+.st-delete-dialog { display: grid; gap: 0.5rem; }
+.st-delete-dialog h2 { margin: 0; overflow-wrap: anywhere; }
+.st-delete-dialog p { margin: 0; }
+.st-delete-icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--danger); background: color-mix(in srgb, var(--danger) 15%, transparent); }
+.st-delete-live { border-color: color-mix(in srgb, var(--danger) 50%, transparent); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 .pf-project-icon { width: 42px; height: 42px; border-radius: 0.7rem; display: grid; place-items: center; background: var(--accent-soft); }
 .pf-play { display: grid; gap: 0.8rem; }
 .pf-play-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; }

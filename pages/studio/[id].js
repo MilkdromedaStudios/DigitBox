@@ -7,6 +7,7 @@ import Icon from "../../components/Icon";
 import GameHost from "../../components/platform/GameHost";
 import { ErrorNote, Loading, SignInPrompt, VipBadge } from "../../components/platform/UI";
 import { AiPanel, AnalyticsPanel, PublishPanel, SharePanel, VersionsPanel } from "../../components/studio/Panels";
+import DeleteProjectDialog, { deletedMessage } from "../../components/studio/DeleteProjectDialog";
 import { api, fileToBase64, formatBytes, useAccount } from "../../lib/platformClient";
 
 // The editors are heavy (CodeMirror, canvas tooling), so they load only on
@@ -163,15 +164,7 @@ function SettingsPanel({ data, canEdit, isOwner, onChanged }) {
       setError(e);
     }
   };
-  const remove = async () => {
-    if (window.prompt(`This permanently deletes "${project.name}", its versions and its published game. Type the project name to confirm.`) !== project.name) return;
-    try {
-      await api(`/api/studio/projects/${project.id}`, { method: "DELETE" });
-      router.push("/studio");
-    } catch (e) {
-      setError(e);
-    }
-  };
+  const [deleting, setDeleting] = useState(false);
   return (
     <div className="st-panel">
       <form className="st-form" onSubmit={save}>
@@ -192,7 +185,15 @@ function SettingsPanel({ data, canEdit, isOwner, onChanged }) {
       {isOwner && (
         <>
           <h3>Danger zone</h3>
-          <button type="button" className="pf-btn pf-btn-danger" onClick={remove}>Delete project</button>
+          <p className="pf-muted">Deleting removes this project, its versions and its published game for good.</p>
+          <button type="button" className="pf-btn pf-btn-danger" onClick={() => setDeleting(true)}><Icon name="trash" size={16} /> Delete project</button>
+          {deleting && (
+            <DeleteProjectDialog
+              project={{ id: project.id, name: project.name, game: data.game }}
+              onClose={() => setDeleting(false)}
+              onDeleted={(result) => router.push({ pathname: "/studio", query: { deleted: deletedMessage(project.name, result) } })}
+            />
+          )}
         </>
       )}
     </div>

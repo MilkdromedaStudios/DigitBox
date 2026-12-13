@@ -1,9 +1,10 @@
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "../../components/Icon";
 import { Empty, ErrorNote, Loading, Meter, PageHeader, SignInPrompt, VipBadge } from "../../components/platform/UI";
+import DeleteProjectDialog, { deletedMessage } from "../../components/studio/DeleteProjectDialog";
 import { api, timeAgo, useAccount, useApi } from "../../lib/platformClient";
 
 function NewProject({ templates, onCancel }) {
@@ -55,6 +56,16 @@ export default function StudioHome() {
   const { user, loading: accountLoading } = useAccount();
   const { data, loading, error, reload } = useApi(user ? "/api/studio/overview" : null, [user]);
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState(null);
+  const [notice, setNotice] = useState("");
+  const router = useRouter();
+
+  // The editor sends people here after deleting a project, with a message to show.
+  useEffect(() => {
+    if (!router.isReady || typeof router.query.deleted !== "string") return;
+    setNotice(router.query.deleted.slice(0, 200));
+    router.replace("/studio", undefined, { shallow: true });
+  }, [router.isReady, router.query.deleted]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (accountLoading) return <div className="pf-page"><Loading /></div>;
   if (!user) {
@@ -83,6 +94,12 @@ export default function StudioHome() {
         }
       />
       <ErrorNote error={error} onRetry={reload} />
+      {notice && (
+        <div className="pf-note" role="status">
+          <span>{notice}</span>
+          <button type="button" className="pf-btn pf-btn-ghost pf-btn-small" onClick={() => setNotice("")} aria-label="Dismiss">Dismiss</button>
+        </div>
+      )}
       {loading && !data && <Loading />}
       {data && (
         <div className="pf-layout">
@@ -91,12 +108,19 @@ export default function StudioHome() {
             {data.projects.length ? (
               <div className="pf-project-grid">
                 {data.projects.map((p) => (
-                  <Link key={p.id} href={"/studio/" + p.id} className="pf-card pf-project-card">
-                    <div className="pf-project-icon" aria-hidden="true"><Icon name={p.engine === "visual" ? "games" : "code"} size={28} /></div>
-                    <h3>{p.name}</h3>
-                    <p className="pf-muted">Edited {timeAgo(p.updatedAt)}{p.role !== "owner" ? " · " + p.role : ""}</p>
-                    {p.game && <span className={"pf-kind pf-status-" + p.game.status}>{p.game.status === "published" ? "Live" : p.game.status}</span>}
-                  </Link>
+                  <div key={p.id} className="pf-project-tile">
+                    <Link href={"/studio/" + p.id} className="pf-card pf-project-card">
+                      <div className="pf-project-icon" aria-hidden="true"><Icon name={p.engine === "visual" ? "games" : "code"} size={28} /></div>
+                      <h3>{p.name}</h3>
+                      <p className="pf-muted">Edited {timeAgo(p.updatedAt)}{p.role !== "owner" ? " · " + p.role : ""}</p>
+                      {p.game && <span className={"pf-kind pf-status-" + p.game.status}>{p.game.status === "published" ? "Live" : p.game.status}</span>}
+                    </Link>
+                    {p.role === "owner" && (
+                      <button type="button" className="pf-project-delete" onClick={() => setDeleting(p)} aria-label={"Delete " + p.name} title="Delete game">
+                        <Icon name="trash" size={16} />
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
             ) : (
@@ -106,6 +130,13 @@ export default function StudioHome() {
                   <button type="button" className="pf-btn pf-btn-primary" onClick={() => setCreating(true)}>New project</button>
                 </Empty>
               )
+            )}
+            {deleting && (
+              <DeleteProjectDialog
+                project={deleting}
+                onClose={() => setDeleting(null)}
+                onDeleted={(result) => { setNotice(deletedMessage(deleting.name, result)); setDeleting(null); reload(); }}
+              />
             )}
           </div>
           <aside className="pf-col-side">
