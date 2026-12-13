@@ -17,7 +17,7 @@ import {
   readProfilePrefsFromCookie,
 } from "../lib/profilePreferences";
 
-const COMMUNITY_URL = "https://blog.digitbox.dev";
+const BLOG_URL = "https://blog.digitbox.dev";
 
 const PRIMARY_LINKS = [
   { href: "/", icon: "home", label: "Home" },
@@ -25,6 +25,24 @@ const PRIMARY_LINKS = [
   { href: "/projects/minecraft", icon: "minecraft", label: "Minecraft" },
   { href: "/roblox", icon: "roblox", label: "Roblox" },
   { href: "/misc", icon: "grid", label: "Apps" },
+];
+
+// DigitBox 3.0: create, connect and get help, one click from anywhere.
+const CREATE_LINKS = [
+  { href: "/community", icon: "community", label: "Community" },
+  { href: "/studio", icon: "studio", label: "Studio" },
+  { href: "/play", icon: "play", label: "Community games" },
+  { href: "/vip", icon: "pro", label: "DigitBox VIP" },
+  { href: "/support", icon: "support", label: "Support" },
+];
+
+// Phone tab bar: five destinations fit comfortably.
+const TAB_LINKS = [
+  { href: "/", icon: "home", label: "Home" },
+  { href: "/games", icon: "games", label: "Games" },
+  { href: "/community", icon: "community", label: "Community" },
+  { href: "/studio", icon: "studio", label: "Studio" },
+  { href: "/library", icon: "user", label: "You" },
 ];
 
 const YOU_LINKS = [
@@ -231,6 +249,13 @@ export default function Layout({ children }) {
           ))}
         </nav>
 
+        <nav className="hub-side-group" aria-label="Create and connect">
+          <div className="hub-side-title">Create &amp; connect</div>
+          {CREATE_LINKS.map((link) => (
+            <SideLink key={link.href} {...link} pathname={pathname} onClick={closeDrawer} />
+          ))}
+        </nav>
+
         <nav className="hub-side-group" aria-label="You">
           <div className="hub-side-title">You</div>
           {YOU_LINKS.map((link) => (
@@ -244,12 +269,10 @@ export default function Layout({ children }) {
           <SideLink href="/shorts" icon="shorts" label="Shorts" pathname={pathname} onClick={closeDrawer} />
           <SideLink href="/ai" icon="ai" label="DigitBox AI" pathname={pathname} onClick={closeDrawer} />
           <SideLink href="/guides" icon="posts" label="Guides" pathname={pathname} onClick={closeDrawer} />
-          {/* The community lives on the DigitBox blog. */}
-          <a href={COMMUNITY_URL} className="hub-side-link" onClick={closeDrawer}>
+          <a href={BLOG_URL} className="hub-side-link" onClick={closeDrawer}>
             <Icon name="posts" />
-            <span>Community</span>
+            <span>Blog</span>
           </a>
-          <SideLink href="/profile#digitbox-pro" icon="pro" label="DigitBox Pro" pathname={pathname} onClick={closeDrawer} />
           {isAdmin && <SideLink href="/admin" icon="settings" label="Admin" pathname={pathname} onClick={closeDrawer} />}
         </nav>
 
@@ -309,12 +332,12 @@ export default function Layout({ children }) {
       </main>
 
       <nav className="hub-tabs" aria-label="Quick navigation">
-        {[...PRIMARY_LINKS, YOU_LINKS[0]].map((link) => {
+        {TAB_LINKS.map((link) => {
           const active = isActive(pathname, link.href);
           return (
             <Link key={link.href} href={link.href} className={"hub-tab" + (active ? " is-active" : "")} aria-current={active ? "page" : undefined}>
               <Icon name={link.icon} />
-              <span>{link.mobileLabel || link.label}</span>
+              <span>{link.label}</span>
             </Link>
           );
         })}

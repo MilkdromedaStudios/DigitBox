@@ -8,6 +8,15 @@ Cloudflare `/v1` API.
 The portfolio version of the site (including the first DigitBox AI, AppGPT
 and DEEPFORGE) is archived in [`archive/`](archive/README.md).
 
+## DigitBox 3.0: Community, Studio, VIP, Support
+
+Community feed and creator pages, Studio (browser game IDE with a visual level editor, sandboxed previews, versioning and immutable published builds), community games, the VIP dashboard, the Support Center and the platform admin dashboard. See [docs/DIGITBOX_3.md](docs/DIGITBOX_3.md) for features, security model, provisioned Cloudflare resources, configuration and known limitations.
+
+```bash
+npm test                 # security + platform test suites
+npm run platform:migrations  # regenerate cloudflare/migrations/*.sql from lib/platform/schema.mjs
+```
+
 ## DigitBox AI
 
 The **AI** tab (`/ai`) is a chat assistant powered by

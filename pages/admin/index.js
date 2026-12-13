@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import { getCloudAuthToken } from "../../lib/account";
 
 const DASHBOARD_CARDS = [
+  { title: "DigitBox 3.0 platform", description: "Users, moderation, Studio games, support tickets, VIP quotas, AI and storage costs, feature flags and the audit log.", href: "/admin/platform", cta: "Open Platform Admin" },
   { title: "Projects", description: "Add games with a name, emoji, colour theme and HTML, and edit, hide or delete them.", href: "/admin/projects", cta: "Manage Projects" },
   { title: "Minecraft submissions", description: "Review community Eaglercraft builds sent from the Minecraft page, and approve, reject or remove them.", href: "/admin/minecraft", cta: "Review Builds" },
   { title: "Posts", description: "Create announcements and updates for visitors.", href: "/posts/new", cta: "Create Post" },

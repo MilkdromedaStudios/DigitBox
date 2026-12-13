@@ -21,3 +21,4 @@ jobs:
         with:
           node-version: 24
       - run: npm run test:security
+      - run: npm run test:platform
