@@ -60,7 +60,8 @@ function draw(ctx, scene, selectedId, zoom, sprites) {
     if (e.role === "enemy" && e.patrol) {
       ctx.strokeStyle = "rgba(34,197,94,.6)";
       ctx.setLineDash([6 / zoom, 6 / zoom]);
-      ctx.strokeRect(e.x, e.y + e.h + 4, e.patrol + e.w, 2);
+      if (e.axis === "y") ctx.strokeRect(e.x + e.w + 4, e.y, 2, e.patrol + e.h);
+      else ctx.strokeRect(e.x, e.y + e.h + 4, e.patrol + e.w, 2);
       ctx.setLineDash([]);
     }
     if (e.id === selectedId) {
@@ -254,7 +255,17 @@ export default function SceneEditor({ text, onChange, assetUrl, readOnly = false
                 <div className="st-grid2">
                   <label className="pf-field"><span>Speed</span><input type="number" value={selected.speed ?? 90} onChange={(e) => update({ speed: num(e.target.value) })} disabled={readOnly} /></label>
                   <label className="pf-field"><span>Patrol distance</span><input type="number" value={selected.patrol ?? 0} onChange={(e) => update({ patrol: num(e.target.value) })} disabled={readOnly} /></label>
+                  <label className="pf-field"><span>Patrol direction</span>
+                    <select value={selected.axis === "y" ? "y" : "x"} onChange={(e) => update({ axis: e.target.value })} disabled={readOnly}>
+                      <option value="x">Left and right</option>
+                      <option value="y">Up and down</option>
+                    </select>
+                  </label>
+                  <label className="pf-field"><span>Chase range (top-down)</span><input type="number" min="0" value={selected.chase ?? 0} onChange={(e) => update({ chase: num(e.target.value) })} disabled={readOnly} /></label>
                 </div>
+              )}
+              {selected.role === "decor" && (
+                <label className="pf-field"><span>Light radius (polished look; 0 = none)</span><input type="number" min="0" max="1000" value={selected.glow ?? 0} onChange={(e) => update({ glow: num(e.target.value) })} disabled={readOnly} /></label>
               )}
               <div className="pf-row-wrap">
                 <button type="button" className="pf-btn pf-btn-small" onClick={duplicate} disabled={readOnly || selected.role === "player"}>Duplicate</button>
@@ -278,6 +289,18 @@ export default function SceneEditor({ text, onChange, assetUrl, readOnly = false
                 <label className="pf-field"><span>World height</span><input type="number" value={scene.world.height} onChange={(e) => updateWorld({ height: Math.max(200, num(e.target.value)) })} disabled={readOnly} /></label>
               </div>
               <label className="pf-field"><span>Background</span><input type="color" value={/^#[0-9a-f]{6}$/i.test(scene.world.background || "") ? scene.world.background : "#0f172a"} onChange={(e) => updateWorld({ background: e.target.value })} disabled={readOnly} /></label>
+              <label className="pf-field"><span>Look</span>
+                <select value={scene.settings.style === "polished" ? "polished" : "classic"} onChange={(e) => updateSettings({ style: e.target.value })} disabled={readOnly}>
+                  <option value="polished">Polished (lighting, effects, title screen)</option>
+                  <option value="classic">Classic (flat colours)</option>
+                </select>
+              </label>
+              {scene.settings.style === "polished" && (
+                <>
+                  <label className="pf-field"><span>Darkness (0 to 0.95)</span><input type="number" min="0" max="0.95" step="0.05" value={scene.settings.lighting ?? 0} onChange={(e) => updateSettings({ lighting: Math.min(0.95, Math.max(0, Number(e.target.value) || 0)) })} disabled={readOnly} /></label>
+                  <label className="pf-field"><span>Title screen text</span><input value={scene.settings.intro || ""} maxLength={160} onChange={(e) => updateSettings({ intro: e.target.value })} disabled={readOnly} /></label>
+                </>
+              )}
               <label className="pf-field"><span>Win message</span><input value={scene.settings.winText || ""} maxLength={80} onChange={(e) => updateSettings({ winText: e.target.value })} disabled={readOnly} /></label>
               <p className="pf-hint">Select an object to edit it. Arrow keys nudge (Shift = bigger steps). Collect every coin, then touch the goal to win.</p>
             </>

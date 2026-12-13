@@ -3,6 +3,19 @@
 All notable changes to **digitbox.dev**. This list is grouped by feature; the
 most recent work is at the top.
 
+## Studio templates get a premium look
+
+- **Crystal Keep** replaces the old top-down maze: a torch-lit, six-room
+  dungeon with crystals, spike traps, patrolling ghouls, a warden who chases
+  you, and a minimap.
+- **Sky Hopper** is a longer level with the same polish.
+- The visual engine has a new **Polished** look, which you can switch on in
+  any visual game's settings. It adds shaded art, real-time lighting,
+  particles, screen shake, a title screen, a timer with your best time, and
+  smoother platformer jumps. Enemies can now patrol up and down, chase the
+  player, and decorations can give off light.
+- Games that use the original flat look are unchanged.
+
 ## DigitBox 3.0: make games, share them, play what others build
 
 The biggest DigitBox update yet. DigitBox is now a place to create, not just
